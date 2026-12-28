@@ -1,9 +1,8 @@
 # CLAUDE.md
 
 Mosaic Market is a small tile shop (Starlette backend, one HTML page) and its Playwright test
-suite. It is the application under test for [Tessella](https://github.com/sbqeng/tessella):
-Tessella reads this suite's reports, logs and traces and explains its failures. The shop is a
-realistic customer application, not part of Tessella.
+suite. It is an application under test: a realistic shop whose reports, traces and request log
+carry everything needed to investigate a failing test. It depends on no other project.
 
 ## Where things are
 
@@ -19,8 +18,6 @@ realistic customer application, not part of Tessella.
 | `tests/conftest.py` | Fixtures: starts the shop if needed, empties it per test, attaches screenshots |
 | `tests/api/`, `tests/ui/` | API tests and browser tests |
 | `run_suite.sh` | Runs the suite and writes `reports/`, `test-results/`, `logs/` |
-| `tessella.example.yaml` | Tessella's settings for this shop |
-| `tessella-decisions/` | Review decisions that Tessella's CI pages commit |
 
 ## Run
 
@@ -33,15 +30,13 @@ pytest tests/api -q                   # one area while you work
 
 ## Rules for the shop
 
-- **Never edit `tessella.yaml`.** It is the owner's own Tessella config. Change
-  `tessella.example.yaml` and tell the owner the exact lines to change in theirs.
 - **Never describe a failure's cause in the repository.** No comment, docstring, README line,
-  commit message or test name says why a test fails or that a behaviour is unintended. Finding
-  that out is Tessella's job, and a hint in the code would make its results meaningless. The
-  answer key lives outside this repository.
+  commit message or test name says why a test fails or that a behaviour is unintended. The
+  suite is used to measure how well failures are investigated, against an answer key kept
+  outside this repository, and a hint in the code would make that measurement meaningless.
 - **Failing tests stay failing.** Never skip, xfail, loosen or delete a test to get green. A
   test that fails is reported; it is not hidden.
-- Changing the shop's behaviour or a test's expectation changes what Tessella is measured on:
+- Changing the shop's behaviour or a test's expectation changes that measurement:
   say so in the pull request so the answer key can be updated outside the repository.
 - The accounts, the personas and `/api/test/reset` exist only for testing.
 
@@ -66,9 +61,8 @@ pytest tests/api -q                   # one area while you work
 ## Continuous integration
 
 `suite.yml` checks that the shop starts and the suite runs to the end with its reports; a
-failing test does not fail it. `tessella.yml` runs Tessella's published GitHub Action on the
-results and comments on the pull request. `code-review.yml` has Claude review every pull
-request against this file.
+failing test does not fail it. `code-review.yml` has Claude review every pull request against
+this file.
 
 ## Working agreements
 

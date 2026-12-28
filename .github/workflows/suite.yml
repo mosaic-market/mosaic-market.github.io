@@ -1,6 +1,6 @@
 # The shop starts and the whole suite runs to the end with its reports.
-# Some tests fail on a normal run, and that is what Tessella investigates, so a red test does
-# not fail this job. A suite that crashes, collects no tests or writes no report does.
+# Some tests fail on a normal run and are reported, not hidden, so a red test does not fail
+# this job. A suite that crashes, collects no tests or writes no report does.
 name: Suite
 
 on:

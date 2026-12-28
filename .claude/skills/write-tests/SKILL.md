@@ -31,7 +31,7 @@ Do not test the same thing twice in two kinds.
 ```bash
 pytest tests/api/test_orders_api.py -q                  # one file
 pytest tests/ui -k checkout --headed --slowmo 500        # watch the browser
-bash run_suite.sh                                        # everything, writes the reports Tessella reads
+bash run_suite.sh                                        # everything, writes the reports
 ```
 
 While working, run only the tests you touched. Run the whole suite once at the end. Some tests fail on a normal run; compare with the last run on `master` to see whether your change made a new one fail.

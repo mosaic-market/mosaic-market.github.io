@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 PERSONA_PASSWORD = "mosaic-pass"
 
-# Passwords come from the environment when set, matching the identities in tessella.yaml.
+# Passwords come from the environment when set, for tools that sign in as these accounts.
 PASSWORDS = {
     "anna": os.environ.get("A_PASS", "anna-pass"),
     "bob": os.environ.get("B_PASS", "bob-pass"),

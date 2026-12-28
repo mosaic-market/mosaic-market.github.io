@@ -1,1 +1,1 @@
-"""Mosaic Market: a small tile shop, used as Tessella's test target."""
+"""Mosaic Market: a small tile shop, an application under test."""
