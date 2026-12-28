@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import expect
 
-from tests.framework.data import LAPIS, OBSIDIAN, VERDIGRIS, ShopText
+from tests.framework.data import ALL_PRODUCTS, LAPIS, OBSIDIAN, VERDIGRIS, ShopText
 
 pytestmark = pytest.mark.ui
 
@@ -18,6 +18,7 @@ def test_cart_lists_what_was_added(shopper, cart):
     expect(cart.line(LAPIS)).to_contain_text(LAPIS.name)
     expect(cart.line(OBSIDIAN)).to_contain_text(OBSIDIAN.name)
     expect(cart.quantity(LAPIS)).to_have_text("1")
+    expect(cart.quantity(OBSIDIAN)).to_have_text("1")
 
 
 def test_quantity_can_go_up_and_down(shopper, cart):
@@ -31,6 +32,7 @@ def test_quantity_can_go_up_and_down(shopper, cart):
     cart.header.expect_cart_count(3)
     cart.decrease(VERDIGRIS)
     expect(cart.quantity(VERDIGRIS)).to_have_text("2")
+    cart.header.expect_cart_count(2)
 
 
 def test_decreasing_to_zero_removes_the_line(shopper, cart):
@@ -78,4 +80,5 @@ def test_continue_shopping_returns_to_patterns(shopper, cart):
     shopper.sign_in()
     shopper.fill_cart(LAPIS)
     cart.header.open_cart()
-    cart.continue_shopping()
+    inventory = cart.continue_shopping()
+    expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))

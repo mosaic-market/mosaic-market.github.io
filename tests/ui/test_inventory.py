@@ -104,7 +104,8 @@ def test_product_page_shows_details_and_adds_to_cart(shopper):
     expect(product.price(MARBLE)).to_be_visible()
     product.add(MARBLE)
     product.header.expect_cart_count(1)
-    product.back()
+    inventory = product.back()
+    expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
 
 
 def test_recommendations_show_three_patterns(shopper):
