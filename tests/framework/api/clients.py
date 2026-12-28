@@ -7,7 +7,7 @@ from playwright.sync_api import APIResponse
 
 from tests.framework.api.session import ApiSession
 from tests.framework.data import PASSWORDS, Delivery
-from tests.framework.steps import step
+from tests.framework.steps import action
 
 
 class AuthApi:
@@ -16,12 +16,12 @@ class AuthApi:
     def __init__(self, session: ApiSession):
         self._session = session
 
-    @step('Ask for a token as "{username}"')
+    @action('Ask for a token as "{username}"')
     def login(self, username: str, password: str) -> APIResponse:
         """Sends a username and password."""
         return self._session.post("/api/auth/login", {"username": username, "password": password})
 
-    @step("Sign in over the API as {username}")
+    @action("Sign in over the API as {username}")
     def signed_in(self, username: str) -> ApiSession:
         """A session signed in as `username`; fails loudly if the shop refuses the account."""
         res = self.login(username, PASSWORDS[username])
@@ -36,17 +36,17 @@ class CatalogueApi:
     def __init__(self, session: ApiSession):
         self._session = session
 
-    @step("Ask whether the shop is up")
+    @action("Ask whether the shop is up")
     def health(self) -> APIResponse:
         """Asks whether the shop is up."""
         return self._session.get("/api/health")
 
-    @step("List the patterns")
+    @action("List the patterns")
     def products(self) -> APIResponse:
         """Lists the patterns."""
         return self._session.get("/api/products")
 
-    @step("Ask for recommendations")
+    @action("Ask for recommendations")
     def recommendations(self) -> APIResponse:
         """Asks for recommended patterns."""
         return self._session.get("/api/recommendations")
@@ -63,7 +63,7 @@ class OrdersApi:
         """The signed-in user's token, for tests that must send requests another way."""
         return self._session.token
 
-    @step("Place an order")
+    @action("Place an order")
     def create(self, items: list[dict], discount_code: str | None = None,
                ship_to: Delivery | dict | None = None) -> APIResponse:
         """Places an order."""
@@ -72,32 +72,32 @@ class OrdersApi:
             body["ship_to"] = ship_to.as_json() if isinstance(ship_to, Delivery) else ship_to
         return self._session.post("/api/orders", body)
 
-    @step("List my orders")
+    @action("List my orders")
     def list(self) -> APIResponse:
         """Lists the signed-in user's orders."""
         return self._session.get("/api/orders")
 
-    @step("Read order {order_id}")
+    @action("Read order {order_id}")
     def get(self, order_id: int) -> APIResponse:
         """Reads one order."""
         return self._session.get(f"/api/orders/{order_id}")
 
-    @step("Pay order {order_id}")
+    @action("Pay order {order_id}")
     def pay(self, order_id: int) -> APIResponse:
         """Pays an order."""
         return self._session.post(f"/api/orders/{order_id}/pay")
 
-    @step("Ship order {order_id}")
+    @action("Ship order {order_id}")
     def ship(self, order_id: int) -> APIResponse:
         """Ships an order."""
         return self._session.post(f"/api/orders/{order_id}/ship")
 
-    @step("Cancel order {order_id}")
+    @action("Cancel order {order_id}")
     def cancel(self, order_id: int) -> APIResponse:
         """Cancels an order."""
         return self._session.post(f"/api/orders/{order_id}/cancel")
 
-    @step("List the charges for order {order_id}")
+    @action("List the charges for order {order_id}")
     def charges(self, order_id: int) -> APIResponse:
         """Lists the charges made for an order."""
         return self._session.get(f"/api/orders/{order_id}/charges")
@@ -110,14 +110,14 @@ class OrderSteps:
     def __init__(self, orders: OrdersApi):
         self._orders = orders
 
-    @step("Set up an unpaid order")
+    @action("Set up an unpaid order")
     def created(self, product_id: int = 1, qty: int = 2, code: str | None = None) -> dict:
         """An order that is not paid yet."""
         res = self._orders.create([{"product_id": product_id, "qty": qty}], code)
         assert res.status == 201, res.text()
         return res.json()
 
-    @step("Set up a paid order")
+    @action("Set up a paid order")
     def paid(self, product_id: int = 1, qty: int = 2, code: str | None = None) -> dict:
         """An order that is paid."""
         order = self.created(product_id, qty, code)
@@ -125,7 +125,7 @@ class OrderSteps:
         assert res.ok, res.text()
         return res.json()
 
-    @step("Set up a shipped order")
+    @action("Set up a shipped order")
     def shipped(self, product_id: int = 1, qty: int = 2) -> dict:
         """An order that is paid and shipped."""
         order = self.paid(product_id, qty)
