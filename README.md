@@ -18,7 +18,7 @@ whose reports, traces and logs carry everything needed to investigate a failure.
 
 ## Try it online
 
-<https://sbqeng.github.io/mosaic-market/> opens the shop with nothing to install. The page runs
+<https://mosaic-market.github.io/> opens the shop with nothing to install. The page runs
 the same `shop/app.py` and `shop/store.py` inside your browser ([Pyodide](https://pyodide.org),
 Python for browsers), so every visitor has a shop of their own, kept in that browser. The first
 visit takes a few seconds. The request log and the test suite need the shop on your computer:
@@ -66,7 +66,7 @@ You need Python 3.12 and two terminals: one runs the shop, the other runs everyt
 ### Step 1: Install (once)
 
 ```bash
-git clone https://github.com/sbqeng/mosaic-market && cd mosaic-market
+git clone https://github.com/mosaic-market/mosaic-market.github.io mosaic-market && cd mosaic-market
 python3 -m venv venv && source venv/bin/activate
 pip install -r requirements.txt        # starlette, uvicorn, pytest, allure-pytest, pytest-playwright
 playwright install chromium            # the browser the UI tests drive (about 150 MB)
