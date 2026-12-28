@@ -1,0 +1,54 @@
+# The shop starts and the whole suite runs to the end with its reports.
+# Some tests fail on a normal run and are reported, not hidden, so a red test does not fail
+# this job. A suite that crashes, collects no tests or writes no report does.
+name: Suite
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm install -g allure-commandline
+      - run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+      - run: bash run_suite.sh -q
+      - name: Check the suite ran and wrote its reports
+        run: |
+          python - <<'PY'
+          import sys
+          import xml.etree.ElementTree as ElementTree
+          from pathlib import Path
+
+          junit = Path("reports/junit.xml")
+          allure = Path("reports/allure-report/index.html")
+          missing = [str(p) for p in (junit, allure) if not p.is_file()]
+          if missing:
+              sys.exit(f"The suite wrote no report: {', '.join(missing)}")
+          suites = ElementTree.parse(junit).getroot().iter("testsuite")
+          tests = sum(int(suite.get("tests", 0)) for suite in suites)
+          if tests == 0:
+              sys.exit("The suite collected no tests")
+          print(f"The suite ran {tests} tests and wrote its reports")
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: suite-reports
+          path: |
+            reports/junit.xml
+            reports/allure-report/
+            logs/app.log

@@ -7,7 +7,7 @@
   built on Playwright's APIRequestContext; UI tests get page objects and a `shopper`.
   Tests depend on these, never on raw URLs or selectors.
 - UI tests get a screenshot attached to the Allure and pytest-html reports, which is the
-  evidence Tessella shows next to a failure.
+  evidence shown next to a failure.
 """
 
 from __future__ import annotations

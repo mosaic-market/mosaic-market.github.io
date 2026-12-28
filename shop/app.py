@@ -3,7 +3,7 @@
 Run it:  uvicorn shop.app:app --port 8765
 
 Every request is written to logs/app.log (DEMO_SHOP_LOG overrides the path), with the
-full traceback when a request crashes. Tessella reads that file as backend evidence.
+full traceback when a request crashes. It is the backend evidence for a failing test.
 """
 
 from __future__ import annotations

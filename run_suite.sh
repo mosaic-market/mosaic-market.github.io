@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the Mosaic Market suite and write the reports Tessella reads.
+# Run the Mosaic Market suite and write its reports.
 #
 #   ./run_suite.sh                  the whole suite
 #   ./run_suite.sh tests/api        any pytest arguments, passed through
@@ -33,7 +33,7 @@ if [ "$status" -eq 0 ]; then
   echo "All tests passed."
 else
   echo "Some tests failed."
-  echo "Next: tessella triage    # reads reports/allure-report, see tessella.yaml"
+  echo "See the failures: allure open reports/allure-report"
 fi
 # The reports are what matter here, so the script itself does not fail.
 exit 0
