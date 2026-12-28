@@ -16,6 +16,14 @@ whose reports, traces and logs carry everything needed to investigate a failure.
 - **Logs:** every API request goes to `logs/app.log`, with the full traceback when a request
   crashes, so a failing test can be traced to what the server did.
 
+## Try it online
+
+<https://sbqeng.github.io/mosaic-market/> opens the shop with nothing to install. The page runs
+the same `shop/app.py` and `shop/store.py` inside your browser ([Pyodide](https://pyodide.org),
+Python for browsers), so every visitor has a shop of their own, kept in that browser. The first
+visit takes a few seconds. The request log and the test suite need the shop on your computer:
+see [Run it yourself](#run-it-yourself-step-by-step).
+
 ## Test accounts and personas
 
 `anna` / `anna-pass` and `bob` / `bob-pass` are the suite's customers; their shop behaves
@@ -161,6 +169,8 @@ mosaic-market/
 │   ├── app.py          routes, request log
 │   ├── store.py        orders, payments, refunds
 │   └── static/index.html
+├── index.html         the online shop's entry page (GitHub Pages)
+├── pages/             runs shop/ inside the visitor's browser for that page
 ├── tests/
 │   ├── conftest.py     starts the shop if needed, resets it per test, fixtures, screenshots
 │   ├── framework/      data, API clients, page objects, the Shopper flow
