@@ -4,12 +4,26 @@ from __future__ import annotations
 
 import pytest
 
-from tests.framework.data import LAPIS, MARBLE, OBSIDIAN, TERRACOTTA, Delivery, discounted
+from tests.framework.data import (
+    LAPIS,
+    MARBLE,
+    MAX_QTY,
+    OBSIDIAN,
+    TERRACOTTA,
+    UNKNOWN_CODE,
+    UNKNOWN_ORDER_ID,
+    UNKNOWN_PRODUCT_ID,
+    ApiErrors,
+    Delivery,
+    ShopText,
+    discounted,
+)
 
 
 # --- creating orders -----------------------------------------------------------------------
 
 def test_new_order_is_created_with_its_total(orders):
+    """A new order belongs to its customer, lists its items and adds up their prices."""
     res = orders.create([{"product_id": LAPIS.id, "qty": 2}, {"product_id": TERRACOTTA.id, "qty": 1}])
     assert res.status == 201
     order = res.json()
@@ -21,31 +35,35 @@ def test_new_order_is_created_with_its_total(orders):
 
 @pytest.mark.parametrize("typed", ["TILE25", "tile25", "  Tile25 "])
 def test_discount_code_is_applied_in_any_case(orders, typed):
+    """A discount code works in capitals, in small letters and with spaces around it."""
     order = orders.create([{"product_id": MARBLE.id, "qty": 2}], typed).json()
     assert order["discount_code"] == "TILE25"
     assert order["total"] == discounted(2 * MARBLE.price, "TILE25")
 
 
 def test_unknown_discount_code_is_rejected(orders):
-    res = orders.create([{"product_id": LAPIS.id, "qty": 1}], "FREESTUFF")
+    """An order with a code the shop does not know is refused."""
+    res = orders.create([{"product_id": LAPIS.id, "qty": 1}], UNKNOWN_CODE)
     assert res.status == 400
-    assert "unknown discount code" in res.json()["error"]
+    assert ApiErrors.UNKNOWN_CODE in res.json()["error"]
 
 
 @pytest.mark.parametrize("items,error", [
-    ([], "at least one item"),
-    ([{"product_id": 99, "qty": 1}], "unknown product 99"),
-    ([{"product_id": 1, "qty": 0}], "qty must be"),
-    ([{"product_id": 1, "qty": 21}], "qty must be"),
-    ([{"product_id": 1, "qty": "2"}], "qty must be"),
+    ([], ApiErrors.NO_ITEMS),
+    ([{"product_id": UNKNOWN_PRODUCT_ID, "qty": 1}], ApiErrors.UNKNOWN_PRODUCT),
+    ([{"product_id": LAPIS.id, "qty": 0}], ApiErrors.BAD_QTY),
+    ([{"product_id": LAPIS.id, "qty": MAX_QTY + 1}], ApiErrors.BAD_QTY),
+    ([{"product_id": LAPIS.id, "qty": "2"}], ApiErrors.BAD_QTY),
 ])
 def test_invalid_items_are_rejected(orders, items, error):
+    """An order with no items, an unknown pattern or a bad quantity is refused with the reason."""
     res = orders.create(items)
     assert res.status == 400
     assert error in res.json()["error"]
 
 
 def test_delivery_details_are_stored(orders):
+    """The delivery details sent with an order are kept on it."""
     order = orders.create([{"product_id": LAPIS.id, "qty": 1}], ship_to=Delivery()).json()
     assert order["ship_to"] == Delivery().as_json()
 
@@ -53,13 +71,15 @@ def test_delivery_details_are_stored(orders):
 @pytest.mark.parametrize("missing,message", [("first_name", "First name"), ("last_name", "Last name"),
                                              ("postal_code", "Postal code")])
 def test_delivery_details_must_be_complete(orders, missing, message):
+    """A blank delivery field is refused and named."""
     ship_to = {**Delivery().as_json(), missing: "  "}
     res = orders.create([{"product_id": LAPIS.id, "qty": 1}], ship_to=ship_to)
     assert res.status == 400
-    assert res.json()["error"] == f"{message} is required"
+    assert res.json()["error"] == ShopText.required(message)
 
 
 def test_each_user_lists_only_their_own_orders(orders, bob_orders, order_steps):
+    """A customer's list leaves out other customers' orders."""
     mine = order_steps.created()
     bob_orders.create([{"product_id": OBSIDIAN.id, "qty": 1}])
     assert [o["id"] for o in orders.list().json()] == [mine["id"]]
@@ -68,6 +88,7 @@ def test_each_user_lists_only_their_own_orders(orders, bob_orders, order_steps):
 # --- paying and shipping -------------------------------------------------------------------
 
 def test_paying_charges_the_total_once(orders, order_steps):
+    """Paying an order marks it paid and makes one charge for its total."""
     order = order_steps.created(LAPIS.id, 2)
     paid = orders.pay(order["id"])
     assert paid.status == 200 and paid.json()["status"] == "paid"
@@ -75,6 +96,7 @@ def test_paying_charges_the_total_once(orders, order_steps):
 
 
 def test_a_paid_order_cannot_be_paid_again(orders, order_steps):
+    """A second payment is refused and charges nothing more."""
     order = order_steps.paid()
     res = orders.pay(order["id"])
     assert res.status == 409
@@ -82,6 +104,7 @@ def test_a_paid_order_cannot_be_paid_again(orders, order_steps):
 
 
 def test_only_paid_orders_ship(orders, order_steps):
+    """An order ships after it is paid and not before."""
     order = order_steps.created()
     assert orders.ship(order["id"]).status == 409
     orders.pay(order["id"])
@@ -90,22 +113,26 @@ def test_only_paid_orders_ship(orders, order_steps):
 
 
 def test_nobody_can_pay_someone_elses_order(bob_orders, order_steps):
+    """Another customer's order looks missing to anyone who tries to pay it."""
     order = order_steps.created()
     assert bob_orders.pay(order["id"]).status == 404
 
 
 def test_charges_are_private(bob_orders, order_steps):
+    """Another customer cannot see an order's charges."""
     order = order_steps.paid()
     assert bob_orders.charges(order["id"]).status == 404
 
 
 def test_unknown_order_is_not_found(orders):
-    assert orders.get(424242).status == 404
+    """Asking for an order number the shop never gave out answers not found."""
+    assert orders.get(UNKNOWN_ORDER_ID).status == 404
 
 
 # --- cancelling ----------------------------------------------------------------------------
 
 def test_cancel_unpaid_order(orders, order_steps):
+    """Cancelling an unpaid order refunds nothing."""
     order = order_steps.created()
     res = orders.cancel(order["id"])
     assert res.status == 200
@@ -114,6 +141,7 @@ def test_cancel_unpaid_order(orders, order_steps):
 
 
 def test_cancel_paid_order_refunds_in_full(orders, order_steps):
+    """Cancelling a paid order refunds its total."""
     order = order_steps.paid()
     res = orders.cancel(order["id"])
     assert res.status == 200
@@ -129,6 +157,7 @@ def test_cancel_paid_discounted_order_refunds_in_full(orders, order_steps):
 
 
 def test_cancelled_orders_stay_in_my_orders(orders, order_steps):
+    """A cancelled order is still listed, marked cancelled."""
     order = order_steps.paid()
     orders.cancel(order["id"])
     listed = {o["id"]: o["status"] for o in orders.list().json()}
@@ -136,12 +165,14 @@ def test_cancelled_orders_stay_in_my_orders(orders, order_steps):
 
 
 def test_a_cancelled_order_cannot_be_cancelled_again(orders, order_steps):
+    """A second cancel is refused."""
     order = order_steps.created()
     orders.cancel(order["id"])
     assert orders.cancel(order["id"]).status == 409
 
 
 def test_shipped_order_cannot_be_cancelled(orders, order_steps):
+    """A shipped order refuses to be cancelled and stays shipped."""
     order = order_steps.shipped()
     res = orders.cancel(order["id"])
     assert res.status == 409

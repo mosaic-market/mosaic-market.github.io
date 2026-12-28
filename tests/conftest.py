@@ -36,6 +36,7 @@ expect.set_options(timeout=3000)
 
 
 def _is_up(url: str) -> bool:
+    """Whether a shop answers at this address."""
     try:
         with urllib.request.urlopen(f"{url}/api/health", timeout=0.5) as res:
             return res.status == 200
@@ -45,6 +46,7 @@ def _is_up(url: str) -> bool:
 
 @pytest.fixture(scope="session")
 def shop_url():
+    """The address of a running shop, started here if none answers."""
     url = os.environ.get("DEMO_SHOP_URL", f"http://{HOST}:{PORT}").rstrip("/")
     if _is_up(url):
         yield url
@@ -77,6 +79,7 @@ def base_url(shop_url):
 
 @pytest.fixture
 def request_context(playwright: Playwright, shop_url):
+    """A Playwright request context pointed at the shop."""
     context = playwright.request.new_context(base_url=shop_url, timeout=10_000)
     yield context
     context.dispose()
@@ -84,6 +87,7 @@ def request_context(playwright: Playwright, shop_url):
 
 @pytest.fixture(autouse=True)
 def _empty_shop(playwright: Playwright, shop_url):
+    """Empties the shop before every test."""
     context = playwright.request.new_context(base_url=shop_url)
     assert context.post("/api/test/reset").ok
     context.dispose()
@@ -91,16 +95,19 @@ def _empty_shop(playwright: Playwright, shop_url):
 
 @pytest.fixture
 def session(request_context) -> ApiSession:
+    """The API transport, not signed in."""
     return ApiSession(request_context)
 
 
 @pytest.fixture
 def auth_api(session) -> AuthApi:
+    """The sign-in client."""
     return AuthApi(session)
 
 
 @pytest.fixture
 def catalogue(session) -> CatalogueApi:
+    """The catalogue client."""
     return CatalogueApi(session)
 
 
@@ -112,11 +119,13 @@ def orders(auth_api) -> OrdersApi:
 
 @pytest.fixture
 def bob_orders(auth_api) -> OrdersApi:
+    """Orders API signed in as bob."""
     return OrdersApi(auth_api.signed_in("bob"))
 
 
 @pytest.fixture
 def order_steps(orders) -> OrderSteps:
+    """Orders of anna's in a given state."""
     return OrderSteps(orders)
 
 
@@ -124,26 +133,49 @@ def order_steps(orders) -> OrderSteps:
 
 @pytest.fixture
 def shopper(page) -> Shopper:
+    """Journeys across screens."""
     return Shopper(page)
 
 
 @pytest.fixture
 def login_page(page) -> screens.LoginPage:
+    """The sign-in screen."""
     return screens.LoginPage(page)
 
 
 @pytest.fixture
 def inventory(page) -> screens.InventoryPage:
+    """The patterns screen."""
     return screens.InventoryPage(page)
 
 
 @pytest.fixture
 def cart(page) -> screens.CartPage:
+    """The cart screen."""
     return screens.CartPage(page)
 
 
 @pytest.fixture
+def checkout_info(page) -> screens.CheckoutInfoPage:
+    """The delivery details screen."""
+    return screens.CheckoutInfoPage(page)
+
+
+@pytest.fixture
+def thank_you(page) -> screens.CheckoutCompletePage:
+    """The screen after an order is placed."""
+    return screens.CheckoutCompletePage(page)
+
+
+@pytest.fixture
+def about(page) -> screens.AboutPage:
+    """The about screen."""
+    return screens.AboutPage(page)
+
+
+@pytest.fixture
 def orders_page(page) -> screens.OrdersPage:
+    """The My orders screen."""
     return screens.OrdersPage(page)
 
 
@@ -151,6 +183,7 @@ def orders_page(page) -> screens.OrdersPage:
 
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
+    """Attaches a screenshot to the report of every browser test."""
     outcome = yield
     report = outcome.get_result()
     page = item.funcargs.get("page") if hasattr(item, "funcargs") else None

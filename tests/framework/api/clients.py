@@ -10,10 +10,13 @@ from tests.framework.data import PASSWORDS, Delivery
 
 
 class AuthApi:
+    """Signing in."""
+
     def __init__(self, session: ApiSession):
         self._session = session
 
     def login(self, username: str, password: str) -> APIResponse:
+        """Sends a username and password."""
         return self._session.post("/api/auth/login", {"username": username, "password": password})
 
     def signed_in(self, username: str) -> ApiSession:
@@ -25,20 +28,27 @@ class AuthApi:
 
 
 class CatalogueApi:
+    """Health, patterns and recommendations."""
+
     def __init__(self, session: ApiSession):
         self._session = session
 
     def health(self) -> APIResponse:
+        """Asks whether the shop is up."""
         return self._session.get("/api/health")
 
     def products(self) -> APIResponse:
+        """Lists the patterns."""
         return self._session.get("/api/products")
 
     def recommendations(self) -> APIResponse:
+        """Asks for recommended patterns."""
         return self._session.get("/api/recommendations")
 
 
 class OrdersApi:
+    """Orders and what can be done with them."""
+
     def __init__(self, session: ApiSession):
         self._session = session
 
@@ -49,27 +59,34 @@ class OrdersApi:
 
     def create(self, items: list[dict], discount_code: str | None = None,
                ship_to: Delivery | dict | None = None) -> APIResponse:
+        """Places an order."""
         body: dict = {"items": items, "discount_code": discount_code}
         if ship_to is not None:
             body["ship_to"] = ship_to.as_json() if isinstance(ship_to, Delivery) else ship_to
         return self._session.post("/api/orders", body)
 
     def list(self) -> APIResponse:
+        """Lists the signed-in user's orders."""
         return self._session.get("/api/orders")
 
     def get(self, order_id: int) -> APIResponse:
+        """Reads one order."""
         return self._session.get(f"/api/orders/{order_id}")
 
     def pay(self, order_id: int) -> APIResponse:
+        """Pays an order."""
         return self._session.post(f"/api/orders/{order_id}/pay")
 
     def ship(self, order_id: int) -> APIResponse:
+        """Ships an order."""
         return self._session.post(f"/api/orders/{order_id}/ship")
 
     def cancel(self, order_id: int) -> APIResponse:
+        """Cancels an order."""
         return self._session.post(f"/api/orders/{order_id}/cancel")
 
     def charges(self, order_id: int) -> APIResponse:
+        """Lists the charges made for an order."""
         return self._session.get(f"/api/orders/{order_id}/charges")
 
 
@@ -81,17 +98,20 @@ class OrderSteps:
         self._orders = orders
 
     def created(self, product_id: int = 1, qty: int = 2, code: str | None = None) -> dict:
+        """An order that is not paid yet."""
         res = self._orders.create([{"product_id": product_id, "qty": qty}], code)
         assert res.status == 201, res.text()
         return res.json()
 
     def paid(self, product_id: int = 1, qty: int = 2, code: str | None = None) -> dict:
+        """An order that is paid."""
         order = self.created(product_id, qty, code)
         res = self._orders.pay(order["id"])
         assert res.ok, res.text()
         return res.json()
 
     def shipped(self, product_id: int = 1, qty: int = 2) -> dict:
+        """An order that is paid and shipped."""
         order = self.paid(product_id, qty)
         res = self._orders.ship(order["id"])
         assert res.ok, res.text()

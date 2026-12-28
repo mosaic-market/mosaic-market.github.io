@@ -5,8 +5,21 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import expect
 
-from tests.framework.data import ALL_PRODUCTS, LAPIS, MARBLE, SAFFRON, TERRACOTTA, money
-from tests.framework.pages.screens import InventoryPage
+from tests.framework.data import (
+    ALL_PRODUCTS,
+    LAPIS,
+    MARBLE,
+    RECOMMENDATIONS_SHOWN,
+    RECOMMENDATIONS_WAIT,
+    SAFFRON,
+    SEARCH_LAPIS_BY_NAME,
+    SEARCH_MARBLE_BY_NAME,
+    SEARCH_SAFFRON_BY_DESCRIPTION,
+    SEARCH_WITHOUT_MATCH,
+    TERRACOTTA,
+    ShopText,
+    money,
+)
 
 pytestmark = pytest.mark.ui
 
@@ -20,53 +33,59 @@ ORDERS = {
 
 @pytest.mark.parametrize("key", ORDERS)
 def test_sorting_orders_the_patterns(shopper, key):
+    """Each sort option puts the patterns in its order."""
     inventory = shopper.sign_in()
     inventory.sort_by(key)
-    expect(inventory.page.locator(".tile-name")).to_have_text([p.name for p in ORDERS[key]])
+    expect(inventory.tile_names).to_have_text([p.name for p in ORDERS[key]])
 
 
-def test_sort_order_is_remembered(shopper, page):
+def test_sort_order_is_remembered(shopper):
+    """The chosen sort order is still in use after a reload."""
     inventory = shopper.sign_in()
     inventory.sort_by("hilo")
-    page.reload()
-    inventory = InventoryPage(page).expect_loaded()
+    inventory.reload()
+    inventory.expect_loaded()
     expect(inventory.sort).to_have_value("hilo")
     assert inventory.prices() == sorted(inventory.prices(), reverse=True)
 
 
 def test_prices_are_shown_per_sheet(shopper):
+    """Every tile shows its pattern's catalogue price."""
     inventory = shopper.sign_in()
     inventory.sort_by("az")
     assert inventory.prices() == [p.price for p in ORDERS["az"]]
-    expect(inventory.page.get_by_test_id(f"price-{LAPIS.id}")).to_contain_text(money(LAPIS.price))
+    expect(inventory.price(LAPIS)).to_contain_text(money(LAPIS.price))
 
 
 def test_search_filters_by_name_and_description(shopper):
+    """Search finds a pattern by a word in its name or its description."""
     inventory = shopper.sign_in()
-    inventory.search.fill("marble")
+    inventory.search.fill(SEARCH_MARBLE_BY_NAME)
     expect(inventory.tiles).to_have_count(1)
-    expect(inventory.page.get_by_test_id(f"product-{MARBLE.id}")).to_be_visible()
-    inventory.search.fill("corners")  # only in Saffron Penny Round's description
-    expect(inventory.page.get_by_test_id(f"product-{SAFFRON.id}")).to_be_visible()
+    expect(inventory.tile(MARBLE)).to_be_visible()
+    inventory.search.fill(SEARCH_SAFFRON_BY_DESCRIPTION)
+    expect(inventory.tile(SAFFRON)).to_be_visible()
     expect(inventory.tiles).to_have_count(1)
 
 
 def test_search_results_update_as_you_type(shopper):
+    """Typing in the search box narrows the patterns without another click."""
     inventory = shopper.sign_in()
-    inventory.search.fill("lapis")
-    inventory.page.wait_for_timeout(350)
-    assert inventory.tiles.count() == 1
+    inventory.search.fill(SEARCH_LAPIS_BY_NAME)
+    expect(inventory.tiles).to_have_count(1)
 
 
 def test_search_with_no_match_offers_to_clear(shopper):
+    """A search that finds nothing names the word, and clearing it brings every pattern back."""
     inventory = shopper.sign_in()
-    inventory.search.fill("velvet")
-    expect(inventory.no_results).to_contain_text("velvet")
-    inventory.page.get_by_role("button", name="Clear the search").click()
-    expect(inventory.tiles).to_have_count(6)
+    inventory.search.fill(SEARCH_WITHOUT_MATCH)
+    expect(inventory.no_results).to_contain_text(SEARCH_WITHOUT_MATCH)
+    inventory.clear_search()
+    expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
 
 
 def test_adding_and_removing_updates_the_cart_badge(shopper):
+    """The cart badge follows patterns added and removed on their tiles."""
     inventory = shopper.sign_in()
     inventory.header.expect_cart_count(0)
     inventory.add(TERRACOTTA)
@@ -74,19 +93,22 @@ def test_adding_and_removing_updates_the_cart_badge(shopper):
     inventory.header.expect_cart_count(2)
     inventory.remove(TERRACOTTA)
     inventory.header.expect_cart_count(1)
-    expect(inventory.page.get_by_test_id(f"add-{TERRACOTTA.id}")).to_be_visible()
+    expect(inventory.add_button(TERRACOTTA)).to_be_visible()
 
 
 def test_product_page_shows_details_and_adds_to_cart(shopper):
+    """A pattern's own page shows its description and price and can add it to the cart."""
     inventory = shopper.sign_in()
     product = inventory.open_product(MARBLE)
-    expect(product.page.get_by_text("Honed marble")).to_be_visible()
-    expect(product.page.get_by_text(money(MARBLE.price), exact=False).first).to_be_visible()
+    expect(product.detail(ShopText.MARBLE_DETAIL)).to_be_visible()
+    expect(product.price(MARBLE)).to_be_visible()
     product.add(MARBLE)
     product.header.expect_cart_count(1)
-    product.back()
+    inventory = product.back()
+    expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
 
 
 def test_recommendations_show_three_patterns(shopper):
+    """The patterns screen shows three recommended patterns."""
     inventory = shopper.sign_in()
-    expect(inventory.recommendations.locator("a.pick")).to_have_count(3, timeout=5000)
+    expect(inventory.recommended).to_have_count(RECOMMENDATIONS_SHOWN, timeout=RECOMMENDATIONS_WAIT)

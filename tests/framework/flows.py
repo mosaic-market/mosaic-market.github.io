@@ -10,10 +10,13 @@ from tests.framework.pages.screens import CartPage, InventoryPage, LoginPage
 
 
 class Shopper:
+    """Someone using the shop in a browser."""
+
     def __init__(self, page: Page):
         self.page = page
 
     def sign_in(self, user: str = "anna") -> InventoryPage:
+        """Signs in with the form and lands on the patterns."""
         login = LoginPage(self.page).open()
         login.sign_in(user, PASSWORDS[user])
         inventory = InventoryPage(self.page).expect_loaded()
@@ -21,6 +24,7 @@ class Shopper:
         return inventory
 
     def fill_cart(self, *products: Product) -> InventoryPage:
+        """Adds one sheet of each pattern."""
         inventory = InventoryPage(self.page)
         for p in products:
             inventory.add(p)
