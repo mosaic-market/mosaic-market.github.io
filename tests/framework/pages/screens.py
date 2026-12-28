@@ -11,7 +11,7 @@ import re
 
 from playwright.sync_api import Locator, Page, expect
 
-from tests.framework.data import Delivery, Product
+from tests.framework.data import Delivery, Product, ShopText, money
 from tests.framework.pages.components import Header, SideMenu, Toast
 
 
@@ -27,15 +27,27 @@ class Screen:
         self.toast = Toast(page)
 
     def open(self):
+        """Goes to this screen's address and waits for the shop to be ready."""
         self.page.goto(f"/#{self.path}")
         expect(self.page.locator("body[data-ready=true]")).to_be_attached()
         return self
 
+    def visit(self, path: str) -> None:
+        """Types an address of the shop, wherever it leads."""
+        self.page.goto(f"/#{path}")
+
+    def reload(self) -> None:
+        """Reloads the page in the browser."""
+        self.page.reload()
+
     def heading(self) -> Locator:
+        """The screen's main heading."""
         return self.page.get_by_role("heading", level=1)
 
 
 class LoginPage(Screen):
+    """The sign-in form and the list of test accounts."""
+
     path = "/login"
 
     def __init__(self, page: Page):
@@ -45,24 +57,50 @@ class LoginPage(Screen):
         self.submit = page.get_by_role("button", name="Sign in")
         self.error = page.get_by_test_id("login-error")
 
+    def open_from_the_front_door(self) -> LoginPage:
+        """Opens the shop's bare address, which leads a signed-out visitor here."""
+        self.page.goto("/")
+        expect(self.page.locator("body[data-ready=true]")).to_be_attached()
+        return self
+
+    def expect_shown(self) -> None:
+        """The sign-in form is on the screen."""
+        expect(self.page.get_by_role("heading", name=ShopText.SIGN_IN_HEADING)).to_be_visible()
+
+    def expect_address(self) -> None:
+        """The browser's address is the sign-in screen's."""
+        expect(self.page).to_have_url(re.compile(rf"#{self.path}$"))
+
+    def expect_fields_marked_invalid(self, marked: bool) -> None:
+        """The username is marked invalid, or not, for assistive technology."""
+        field = expect(self.username)
+        check = field.to_have_attribute if marked else field.not_to_have_attribute
+        check("aria-invalid", "true")
+
     def sign_in(self, user: str, password: str) -> None:
+        """Fills in the form and sends it."""
         self.username.fill(user)
         self.password.fill(password)
         self.submit.click()
 
     def pick_account(self, user: str) -> None:
+        """Clicks a name in the list of test accounts."""
         self.page.locator(f"[data-fill='{user}']").click()
 
     def expect_error(self, text: str) -> None:
+        """The error box is shown and says this."""
         expect(self.error).to_be_visible()
         expect(self.error).to_contain_text(text)
 
     def dismiss_error(self) -> None:
+        """Closes the error box."""
         self.error.get_by_role("button", name="Dismiss").click()
         expect(self.error).to_be_hidden()
 
 
 class InventoryPage(Screen):
+    """All patterns, with search, sorting and recommendations."""
+
     path = "/inventory"
 
     def __init__(self, page: Page):
@@ -72,22 +110,45 @@ class InventoryPage(Screen):
         self.search = page.get_by_test_id("search")
         self.no_results = page.get_by_test_id("no-results")
         self.recommendations = page.get_by_test_id("recommendations")
+        self.recommended = self.recommendations.locator("a.pick")
+        self.tile_names = page.locator(".tile-name")
 
     def expect_loaded(self) -> InventoryPage:
+        """The patterns are on the screen."""
         expect(self.tiles.first).to_be_visible()
         return self
 
+    def tile(self, product: Product) -> Locator:
+        """A pattern's tile in the grid."""
+        return self.page.get_by_test_id(f"product-{product.id}")
+
+    def price(self, product: Product) -> Locator:
+        """The price on a pattern's tile."""
+        return self.page.get_by_test_id(f"price-{product.id}")
+
+    def add_button(self, product: Product) -> Locator:
+        """The Add to cart button on a pattern's tile."""
+        return self.page.get_by_test_id(f"add-{product.id}")
+
+    def clear_search(self) -> None:
+        """Empties the search from the no-results message."""
+        self.page.get_by_role("button", name="Clear the search").click()
+
     def add(self, product: Product) -> None:
-        self.page.get_by_test_id(f"add-{product.id}").click()
+        """Adds a pattern and waits until its button says so."""
+        self.add_button(product).click()
         expect(self.page.get_by_test_id(f"remove-{product.id}")).to_be_visible()
 
     def remove(self, product: Product) -> None:
+        """Takes a pattern out of the cart from its tile."""
         self.page.get_by_test_id(f"remove-{product.id}").click()
 
     def names(self) -> list[str]:
-        return self.page.locator(".tile-name").all_inner_texts()
+        """The pattern names, in the order shown."""
+        return self.tile_names.all_inner_texts()
 
     def prices(self) -> list[int]:
+        """The prices in cents, in the order shown."""
         texts = self.page.get_by_test_id(re.compile(r"^price-\d+$")).all_inner_texts()
         return [round(float(re.search(r"\$([\d.]+)", t).group(1)) * 100) for t in texts]
 
@@ -96,56 +157,86 @@ class InventoryPage(Screen):
         self.sort.select_option(key)
 
     def open_product(self, product: Product) -> ProductPage:
+        """Opens a pattern's own page."""
         self.page.get_by_test_id(f"name-{product.id}").click()
         return ProductPage(self.page).expect_loaded(product)
 
 
 class ProductPage(Screen):
+    """One pattern in detail."""
+
+    def price(self, product: Product) -> Locator:
+        """The price on the page."""
+        return self.page.get_by_text(money(product.price), exact=False).first
+
+    def detail(self, text: str) -> Locator:
+        """A piece of the description."""
+        return self.page.get_by_text(text)
+
     def expect_loaded(self, product: Product) -> ProductPage:
+        """This pattern's page is on the screen."""
         expect(self.page.get_by_test_id("product-detail")).to_be_visible()
         expect(self.heading()).to_have_text(product.name)
         return self
 
     def add(self, product: Product) -> None:
+        """Adds the pattern to the cart."""
         self.page.get_by_test_id(f"add-{product.id}").click()
 
     def back(self) -> InventoryPage:
+        """Goes back to the patterns."""
         self.page.get_by_test_id("back-to-products").click()
         return InventoryPage(self.page).expect_loaded()
 
 
 class CartPage(Screen):
+    """The cart and its lines."""
+
     path = "/cart"
 
     def __init__(self, page: Page):
         super().__init__(page)
         self.empty = page.get_by_test_id("cart-empty")
+        self.browse = page.get_by_role("link", name="Browse patterns")
+
+    def expect_shown(self) -> None:
+        """The cart is on the screen."""
+        expect(self.page.get_by_role("heading", name=ShopText.CART_HEADING)).to_be_visible()
 
     def line(self, product: Product) -> Locator:
+        """A pattern's line in the cart."""
         return self.page.get_by_test_id(f"cart-line-{product.id}")
 
     def quantity(self, product: Product) -> Locator:
+        """How many sheets a line has."""
         return self.page.get_by_test_id(f"qty-{product.id}")
 
     def increase(self, product: Product) -> None:
+        """Adds one sheet."""
         self.page.locator(f"[data-inc='{product.id}']").click()
 
     def decrease(self, product: Product) -> None:
+        """Takes one sheet away."""
         self.page.locator(f"[data-dec='{product.id}']").click()
 
     def remove(self, product: Product) -> None:
+        """Removes a pattern's line."""
         self.line(product).get_by_test_id(f"remove-{product.id}").click()
 
     def checkout(self) -> CheckoutInfoPage:
+        """Starts the checkout."""
         self.page.get_by_test_id("checkout").click()
         return CheckoutInfoPage(self.page)
 
     def continue_shopping(self) -> InventoryPage:
+        """Goes back to the patterns."""
         self.page.get_by_test_id("continue-shopping").click()
         return InventoryPage(self.page).expect_loaded()
 
 
 class CheckoutInfoPage(Screen):
+    """Checkout step one: delivery details."""
+
     path = "/checkout/info"
 
     def __init__(self, page: Page):
@@ -156,24 +247,30 @@ class CheckoutInfoPage(Screen):
         self.error = page.get_by_test_id("checkout-error")
 
     def fill(self, delivery: Delivery) -> CheckoutInfoPage:
+        """Fills in the delivery details."""
         self.first_name.fill(delivery.first_name)
         self.last_name.fill(delivery.last_name)
         self.postal_code.fill(delivery.postal_code)
         return self
 
     def submit(self) -> None:
+        """Sends the delivery details."""
         self.page.get_by_test_id("continue").click()
 
     def continue_to_overview(self, delivery: Delivery) -> CheckoutOverviewPage:
+        """Fills in the details and goes to step two."""
         self.fill(delivery).submit()
         return CheckoutOverviewPage(self.page).expect_loaded()
 
     def expect_error(self, text: str) -> None:
+        """The error box is shown and says this."""
         expect(self.error).to_be_visible()
         expect(self.error).to_contain_text(text)
 
 
 class CheckoutOverviewPage(Screen):
+    """Checkout step two: totals, discount and placing the order."""
+
     path = "/checkout/overview"
 
     def __init__(self, page: Page):
@@ -181,43 +278,82 @@ class CheckoutOverviewPage(Screen):
         self.item_total = page.get_by_test_id("item-total")
         self.total = page.get_by_test_id("total")
         self.discount = page.get_by_test_id("discount")
+        self.code_error = page.locator("#code-error")
 
     def expect_loaded(self) -> CheckoutOverviewPage:
+        """The overview is on the screen."""
         expect(self.heading()).to_have_text("Overview")
         return self
 
+    def delivery(self, delivery: Delivery) -> Locator:
+        """The address the order goes to."""
+        return self.page.get_by_text(delivery.summary)
+
     def apply_discount(self, code: str) -> None:
+        """Types a discount code and applies it."""
         self.discount.fill(code)
         self.page.get_by_test_id("apply-discount").click()
 
     def place_order(self) -> CheckoutCompletePage:
+        """Places the order."""
         self.page.get_by_test_id("finish").click()
         return CheckoutCompletePage(self.page)
 
     def cancel(self) -> CartPage:
+        """Goes back to the cart."""
         self.page.get_by_test_id("cancel-overview").click()
         return CartPage(self.page)
 
 
+class AboutPage(Screen):
+    """The page that lists the personas."""
+
+    path = "/about"
+
+    def expect_shown(self) -> None:
+        """The about page is on the screen."""
+        expect(self.page.get_by_role("heading", name=ShopText.ABOUT_HEADING)).to_be_visible()
+
+    def persona(self, name: str) -> Locator:
+        """A persona's entry in the list."""
+        return self.page.locator("dt", has_text=name)
+
+
 class CheckoutCompletePage(Screen):
+    """The thank-you page."""
+
+    def expect_thanks(self) -> None:
+        """The shop thanks the shopper."""
+        expect(self.page.get_by_role("heading", name=ShopText.THANK_YOU_HEADING)).to_be_visible()
+
     def order_number(self) -> int:
+        """The number of the order just placed."""
         number = self.page.get_by_test_id("order-number")
         expect(number).to_be_visible()
         return int(number.inner_text())
 
 
 class OrdersPage(Screen):
+    """My orders."""
+
     path = "/orders"
 
     def __init__(self, page: Page):
         super().__init__(page)
         self.empty = page.get_by_test_id("orders-empty")
 
+    def order(self, order_id: int) -> Locator:
+        """One order in the list."""
+        return self.page.get_by_test_id(f"order-{order_id}")
+
     def status(self, order_id: int) -> Locator:
+        """An order's status."""
         return self.page.get_by_test_id(f"status-{order_id}")
 
     def pay(self, order_id: int) -> None:
+        """Pays an order."""
         self.page.get_by_test_id(f"pay-{order_id}").click()
 
     def cancel(self, order_id: int) -> None:
+        """Cancels an order."""
         self.page.get_by_test_id(f"cancel-{order_id}").click()
