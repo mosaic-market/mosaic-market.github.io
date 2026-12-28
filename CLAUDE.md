@@ -15,6 +15,7 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `tests/framework/api/` | `ApiSession` (transport) and one client per API area, never asserting |
 | `tests/framework/pages/` | Page objects: shared components and one class per screen |
 | `tests/framework/flows.py` | `Shopper`: journeys across screens |
+| `tests/framework/steps.py` | `@step` and `check`: the named steps in the Allure report |
 | `tests/conftest.py` | Fixtures: starts the shop if needed, empties it per test, attaches screenshots |
 | `tests/api/`, `tests/ui/` | API tests and browser tests |
 | `run_suite.sh` | Runs the suite and writes `reports/`, `test-results/`, `logs/` |
@@ -51,6 +52,9 @@ pytest tests/api -q                   # one area while you work
 - API clients return responses and never assert; tests assert.
 - Test names read as plain sentences about behaviour (`test_cancelled_order_shows_the_refund`),
   not about code. Every test and helper has a one-line docstring saying what it proves or does.
+- Every action in a page object, client or flow has `@step("...")`; checks in a test sit in
+  `with check("..."):`. Titles say what is done or expected in plain words, never a password and
+  never why a test fails.
 - Test good cases, bad cases (wrong input, unknown ids, wrong account) and edge cases (empty
   cart, first and last item, limits).
 - No test depends on another test or on outside websites. Every test starts from an empty shop.

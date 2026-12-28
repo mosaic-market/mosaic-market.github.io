@@ -45,6 +45,7 @@ framework in `tests/framework/`, each part with one job:
 | `pages/components.py` | `Header`, `SideMenu`, `Toast`: parts every screen shares |
 | `pages/screens.py` | One page object per screen (`LoginPage`, `InventoryPage`, `CartPage`, `CheckoutInfoPage`, …); actions that change screen return the next page object |
 | `flows.py` | `Shopper`: journeys across screens (sign in, fill the cart, buy) |
+| `steps.py` | `@step` and `check`: name each action and check, so the Allure report reads as a list of steps |
 | `conftest.py` | Fixtures that hand these to tests (dependency injection) |
 
 Adding a screen means a new page object and fixture, not edits to existing tests. A run
@@ -126,7 +127,7 @@ failed and broken tests first):
 allure open reports/allure-report
 ```
 
-In the Allure report, every UI test carries its screenshot. Some useful variations:
+In the Allure report, every test lists its steps and every UI test carries its screenshot. Some useful variations:
 
 ```bash
 pytest tests/ui/test_sign_in.py::test_login -q             # one test

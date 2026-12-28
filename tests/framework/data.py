@@ -28,6 +28,10 @@ class Product:
     name: str
     price: int  # cents per sheet
 
+    def __str__(self) -> str:
+        """The name, as reports show it."""
+        return self.name
+
 
 LAPIS = Product(1, "Lapis Hexagon", 1450)
 TERRACOTTA = Product(2, "Terracotta Square", 980)
@@ -118,6 +122,10 @@ class Delivery:
     first_name: str = "Anna"
     last_name: str = "Tiler"
     postal_code: str = "10115"
+
+    def __str__(self) -> str:
+        """The address, as reports show it."""
+        return self.summary
 
     @property
     def summary(self) -> str:

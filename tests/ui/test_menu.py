@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import expect
 
 from tests.framework.data import LAPIS, OBSIDIAN, PERSONAS, ShopText
+from tests.framework.steps import check
 
 pytestmark = pytest.mark.ui
 
@@ -25,7 +26,8 @@ def test_about_lists_the_personas(shopper, about):
     inventory.menu.open().go("about")
     about.expect_shown()
     for persona in PERSONAS:
-        expect(about.persona(persona)).to_be_visible()
+        with check(f"{persona} is listed"):
+            expect(about.persona(persona)).to_be_visible()
 
 
 def test_reset_app_state_empties_the_cart(shopper):
@@ -42,4 +44,5 @@ def test_all_items_returns_to_the_patterns(shopper, cart, inventory):
     shopper.sign_in()
     cart.open()
     cart.menu.open().go("all-items")
-    expect(inventory.tile(LAPIS)).to_be_visible()
+    with check("the patterns are shown"):
+        expect(inventory.tile(LAPIS)).to_be_visible()

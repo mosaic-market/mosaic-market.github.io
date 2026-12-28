@@ -22,7 +22,7 @@ Do not test the same thing twice in two kinds.
 
 1. Find the test file for that area and read it. Make a new file only for a new area.
 2. Search `tests/framework/` for a page object, client, flow step or data value that already exists. Add what is missing there, not in the test.
-3. Write the test by the rules, with a one-line docstring saying what behaviour it proves.
+3. Write the test by the rules, with a one-line docstring saying what behaviour it proves. A new action gets `@step("...")` where it is defined; the test's checks go in `with check("..."):`.
 4. **See it fail once.** Break the behaviour for a moment (or point the test at a wrong expected value), run it, see it fail for the right reason, then undo. A test that passes both ways checks nothing.
 5. If the shop behaves differently from what the owner described, test what was asked and ask the owner. Do not change the shop on the way, and do not explain the difference anywhere in the repository.
 

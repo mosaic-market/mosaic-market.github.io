@@ -7,6 +7,7 @@ from playwright.sync_api import expect
 
 from tests.framework.data import ALL_PRODUCTS, PASSWORDS, WRONG_PASSWORD, ShopText
 from tests.framework.pages.screens import CartPage, CheckoutInfoPage, InventoryPage, OrdersPage
+from tests.framework.steps import check
 
 pytestmark = pytest.mark.ui
 
@@ -20,8 +21,9 @@ def test_login(login_page):
 def test_sign_in_shows_the_patterns(shopper):
     """Signing in leads to all the patterns."""
     inventory = shopper.sign_in("anna")
-    expect(inventory.heading()).to_have_text(ShopText.PATTERNS_HEADING)
-    expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
+    with check("all the patterns are shown"):
+        expect(inventory.heading()).to_have_text(ShopText.PATTERNS_HEADING)
+        expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
 
 
 def test_wrong_password_shows_an_error_that_can_be_dismissed(login_page):
@@ -50,8 +52,9 @@ def test_locked_user_is_told_they_are_locked_out(login_page):
 def test_picking_a_test_account_fills_the_form(login_page):
     """Choosing a test account fills in its username and password."""
     login_page.open().pick_account("bob")
-    expect(login_page.username).to_have_value("bob")
-    expect(login_page.password).to_have_value(PASSWORDS["bob"])
+    with check("the form has the account's username and password"):
+        expect(login_page.username).to_have_value("bob")
+        expect(login_page.password).to_have_value(PASSWORDS["bob"])
 
 
 @pytest.mark.parametrize("path", [InventoryPage.path, CartPage.path, CheckoutInfoPage.path, OrdersPage.path])
