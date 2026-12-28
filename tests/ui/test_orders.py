@@ -82,3 +82,57 @@ def test_no_orders_yet(shopper, orders_page):
 
     with step(3, "Verify that the shop says there are no orders"):
         expect(orders_page.empty).to_be_visible()
+
+
+def test_cancel_unpaid_order_mentions_no_refund(shopper, orders_page, orders, order_steps):
+    """An unpaid order can be cancelled from My orders, and the message has no refund."""
+    with step(1, "Place an order over the API without paying"):
+        order = order_steps.created()
+
+    with step(2, "Sign in as anna and open My orders"):
+        shopper.sign_in()
+        orders_page.open()
+
+    with step(3, "Cancel the order"):
+        orders_page.cancel(order["id"])
+
+    with step(4, "Verify that the message says the order is cancelled without a refund"):
+        orders_page.toast.expect_text(ShopText.cancelled_without_refund(order["id"]))
+
+    with step(5, "Read the order over the API"):
+        after = orders.get(order["id"]).json()
+
+    with step(6, "Verify that the order is cancelled"):
+        assert after["status"] == "cancelled"
+
+
+def test_a_shipped_order_offers_no_actions(shopper, orders_page, order_steps):
+    """A shipped order can be neither paid nor cancelled from My orders."""
+    with step(1, "Place, pay and ship an order over the API"):
+        order = order_steps.shipped()
+
+    with step(2, "Sign in as anna and open My orders"):
+        shopper.sign_in()
+        orders_page.open()
+
+    with step(3, "Verify that the order is listed as shipped"):
+        expect(orders_page.status(order["id"])).to_have_text("shipped")
+
+    with step(4, "Verify that the order has no Pay and no Cancel button"):
+        expect(orders_page.pay_button(order["id"])).to_have_count(0)
+        expect(orders_page.cancel_button(order["id"])).to_have_count(0)
+
+
+def test_newest_order_is_listed_first(shopper, orders_page, order_steps):
+    """My orders lists the latest order at the top."""
+    with step(1, "Place two orders over the API"):
+        older = order_steps.created()
+        newer = order_steps.created()
+
+    with step(2, "Sign in as anna and open My orders"):
+        shopper.sign_in()
+        orders_page.open()
+
+    with step(3, "Verify that the newer order is listed above the older one"):
+        expect(orders_page.all_orders).to_contain_text(
+            [ShopText.order(newer["id"]), ShopText.order(older["id"])])

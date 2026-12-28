@@ -79,6 +79,18 @@ def test_invalid_items_are_rejected(orders, items, error):
         assert error in res.json()["error"]
 
 
+def test_an_order_can_have_the_largest_quantity(orders):
+    """An order for as many sheets as the shop allows is accepted."""
+    with step(1, "Order the largest quantity of Lapis"):
+        res = orders.create([{"product_id": LAPIS.id, "qty": MAX_QTY}])
+
+    with step(2, "Verify that the order is accepted"):
+        assert res.status == 201
+
+    with step(3, "Verify that the total covers every sheet"):
+        assert res.json()["total"] == MAX_QTY * LAPIS.price
+
+
 def test_delivery_details_are_stored(orders):
     """The delivery details sent with an order are kept on it."""
     with step(1, "Order one sheet of Lapis with delivery details"):
@@ -187,6 +199,67 @@ def test_nobody_can_pay_someone_elses_order(bob_orders, order_steps):
 
     with step(3, "Verify that the order looks missing to bob"):
         assert res.status == 404
+
+
+def test_a_cancelled_order_cannot_be_paid(orders, order_steps):
+    """Paying a cancelled order is refused and charges nothing."""
+    with step(1, "Place an order and cancel it"):
+        order = order_steps.created()
+        orders.cancel(order["id"])
+
+    with step(2, "Try to pay the cancelled order"):
+        res = orders.pay(order["id"])
+
+    with step(3, "Verify that the payment is refused"):
+        assert res.status == 409
+
+    with step(4, "List the charges for the order"):
+        charges = orders.charges(order["id"]).json()
+
+    with step(5, "Verify that nothing was charged"):
+        assert charges == []
+
+
+def test_a_shipped_order_cannot_be_shipped_again(orders, order_steps):
+    """A second shipping of the same order is refused."""
+    with step(1, "Place, pay and ship an order"):
+        order = order_steps.shipped()
+
+    with step(2, "Try to ship the order again"):
+        res = orders.ship(order["id"])
+
+    with step(3, "Verify that the second shipping is refused"):
+        assert res.status == 409
+
+
+def test_nobody_can_read_someone_elses_order(bob_orders, order_steps):
+    """Another customer's order looks missing to anyone who tries to read it."""
+    with step(1, "Place an order as anna"):
+        order = order_steps.created()
+
+    with step(2, "Try to read the order as bob"):
+        res = bob_orders.get(order["id"])
+
+    with step(3, "Verify that the order looks missing to bob"):
+        assert res.status == 404
+
+
+def test_nobody_can_ship_someone_elses_order(orders, bob_orders, order_steps):
+    """Another customer cannot ship an order, which stays paid."""
+    with step(1, "Place and pay an order as anna"):
+        order = order_steps.paid()
+
+    with step(2, "Try to ship the order as bob"):
+        res = bob_orders.ship(order["id"])
+
+    with step(3, "Verify that the order looks missing to bob"):
+        assert res.status == 404
+
+    with step(4, "Read the order as anna"):
+        after = orders.get(order["id"]).json()
+
+    with step(5, "Verify that the order is still paid"):
+        assert after["status"] == "paid"
 
 
 def test_charges_are_private(bob_orders, order_steps):
@@ -304,3 +377,21 @@ def test_shipped_order_cannot_be_cancelled(orders, order_steps):
 
     with step(5, "Verify that the order is still shipped"):
         assert after["status"] == "shipped"
+
+
+def test_nobody_can_cancel_someone_elses_order(orders, bob_orders, order_steps):
+    """Another customer cannot cancel an order, which stays paid."""
+    with step(1, "Place and pay an order as anna"):
+        order = order_steps.paid()
+
+    with step(2, "Try to cancel the order as bob"):
+        res = bob_orders.cancel(order["id"])
+
+    with step(3, "Verify that the order looks missing to bob"):
+        assert res.status == 404
+
+    with step(4, "Read the order as anna"):
+        after = orders.get(order["id"]).json()
+
+    with step(5, "Verify that the order is still paid"):
+        assert after["status"] == "paid"

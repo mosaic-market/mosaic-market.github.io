@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from playwright.sync_api import expect
 
-from tests.framework.data import ALL_PRODUCTS, LAPIS, OBSIDIAN, VERDIGRIS, ShopText
+from tests.framework.data import ALL_PRODUCTS, LAPIS, MAX_QTY, OBSIDIAN, VERDIGRIS, ShopText
 from tests.framework.steps import step
 
 pytestmark = pytest.mark.ui
@@ -146,3 +146,66 @@ def test_continue_shopping_returns_to_patterns(shopper, cart):
 
     with step(4, "Verify that all the patterns are shown"):
         expect(inventory.tiles).to_have_count(len(ALL_PRODUCTS))
+
+
+def test_quantity_stops_at_the_largest_allowed(shopper, cart):
+    """The plus button adds no more sheets once the line has as many as the shop allows."""
+    with step(1, "Sign in as anna"):
+        shopper.sign_in()
+
+    with step(2, "Add one sheet of Lapis and open the cart"):
+        shopper.fill_cart(LAPIS)
+        cart.header.open_cart()
+
+    with step(3, "Press plus until the line has the largest quantity"):
+        for _ in range(MAX_QTY - 1):
+            cart.increase(LAPIS)
+
+    with step(4, "Verify that the line shows the largest quantity"):
+        expect(cart.quantity(LAPIS)).to_have_text(str(MAX_QTY))
+
+    with step(5, "Press plus once more"):
+        cart.increase(LAPIS)
+
+    with step(6, "Verify that the line and the badge still show the largest quantity"):
+        expect(cart.quantity(LAPIS)).to_have_text(str(MAX_QTY))
+        cart.header.expect_cart_count(MAX_QTY)
+
+
+def test_cart_is_kept_after_logging_out(shopper, cart):
+    """A customer who logs out finds the same cart at the next sign-in."""
+    with step(1, "Sign in as anna"):
+        shopper.sign_in()
+
+    with step(2, "Add one sheet of Obsidian to the cart"):
+        shopper.fill_cart(OBSIDIAN)
+
+    with step(3, "Log out"):
+        shopper.log_out()
+
+    with step(4, "Sign in as anna again and open the cart"):
+        shopper.sign_in()
+        cart.header.open_cart()
+
+    with step(5, "Verify that the line is still in the cart"):
+        expect(cart.line(OBSIDIAN)).to_be_visible()
+
+
+def test_each_customer_has_their_own_cart(shopper, cart):
+    """A second customer in the same browser starts with an empty cart."""
+    with step(1, "Sign in as anna"):
+        shopper.sign_in()
+
+    with step(2, "Add one sheet of Obsidian to the cart"):
+        shopper.fill_cart(OBSIDIAN)
+
+    with step(3, "Log out"):
+        shopper.log_out()
+
+    with step(4, "Sign in as bob and open the cart"):
+        shopper.sign_in("bob")
+        cart.header.open_cart()
+
+    with step(5, "Verify that the cart of bob is empty"):
+        expect(cart.empty).to_be_visible()
+        cart.header.expect_cart_count(0)

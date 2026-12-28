@@ -94,9 +94,19 @@ class ShopText:
         return f"{product.name} removed"
 
     @staticmethod
+    def order(order_id: int) -> str:
+        """How My orders names an order."""
+        return f"Order {order_id}"
+
+    @staticmethod
     def cancelled(order_id: int) -> str:
         """The toast after an order is cancelled."""
         return f"Order {order_id} cancelled"
+
+    @staticmethod
+    def cancelled_without_refund(order_id: int) -> str:
+        """The whole toast after an unpaid order is cancelled."""
+        return f"{ShopText.cancelled(order_id)}."
 
     @staticmethod
     def cancelled_and_refunded(order_id: int, cents: int) -> str:
