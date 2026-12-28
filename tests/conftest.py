@@ -27,6 +27,7 @@ from tests.framework.api.clients import AuthApi, CatalogueApi, OrdersApi, OrderS
 from tests.framework.api.session import ApiSession
 from tests.framework.flows import Shopper
 from tests.framework.pages import screens
+from tests.framework.step_rules import problems_in
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST, PORT = "127.0.0.1", 8765
@@ -177,6 +178,16 @@ def about(page) -> screens.AboutPage:
 def orders_page(page) -> screens.OrdersPage:
     """The My orders screen."""
     return screens.OrdersPage(page)
+
+
+# --- numbered steps ----------------------------------------------------------------------
+
+def pytest_collection_modifyitems(items):
+    """Stops the run before it starts when a test is not one numbered list of steps."""
+    tests = {item.nodeid.split("[")[0]: item.function for item in items}
+    problems = [f"{name}: {problem}" for name, test in tests.items() for problem in problems_in(test)]
+    if problems:
+        raise pytest.UsageError("the steps of these tests need fixing:", *problems)
 
 
 # --- screenshots into the test report (pytest-html and/or Allure) ------------------------

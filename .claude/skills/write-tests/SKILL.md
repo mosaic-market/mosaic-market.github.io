@@ -22,7 +22,20 @@ Do not test the same thing twice in two kinds.
 
 1. Find the test file for that area and read it. Make a new file only for a new area.
 2. Search `tests/framework/` for a page object, client, flow step or data value that already exists. Add what is missing there, not in the test.
-3. Write the test by the rules, with a one-line docstring saying what behaviour it proves.
+3. Write the test by the rules, with a one-line docstring saying what behaviour it proves. Write it as numbered steps, each verification a step of its own:
+
+   ```python
+   with step(1, "Sign in as anna"):
+       shopper.sign_in()
+
+   with step(2, "Add one sheet of Lapis to the cart"):
+       shopper.fill_cart(LAPIS)
+
+   with step(3, "Verify that the badge shows 1"):
+       cart.header.expect_cart_count(1)
+   ```
+
+   A new action in a page object, client or flow gets `@action("...")` where it is defined.
 4. **See it fail once.** Break the behaviour for a moment (or point the test at a wrong expected value), run it, see it fail for the right reason, then undo. A test that passes both ways checks nothing.
 5. If the shop behaves differently from what the owner described, test what was asked and ask the owner. Do not change the shop on the way, and do not explain the difference anywhere in the repository.
 

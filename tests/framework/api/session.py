@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from playwright.sync_api import APIRequestContext, APIResponse
 
+from tests.framework.steps import action
+
 
 class ApiSession:
     """Sends requests, with the token when there is one."""
@@ -20,10 +22,12 @@ class ApiSession:
         """The sign-in header, when signed in."""
         return {"Authorization": f"Bearer {self.token}"} if self.token else {}
 
+    @action("GET {path}")
     def get(self, path: str) -> APIResponse:
         """Sends a GET request."""
         return self._context.get(path, headers=self._headers())
 
+    @action("POST {path}")
     def post(self, path: str, json: dict | None = None) -> APIResponse:
         """Sends a POST request with a JSON body."""
         return self._context.post(path, headers=self._headers(), data=json if json is not None else {})

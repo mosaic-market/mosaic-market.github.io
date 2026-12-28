@@ -52,7 +52,9 @@ framework in `tests/framework/`, each part with one job:
 | `api/clients.py` | `AuthApi`, `CatalogueApi`, `OrdersApi`: one client per API area, returning responses, never asserting; `OrderSteps` builds orders in a given state |
 | `pages/components.py` | `Header`, `SideMenu`, `Toast`: parts every screen shares |
 | `pages/screens.py` | One page object per screen (`LoginPage`, `InventoryPage`, `CartPage`, `CheckoutInfoPage`, …); actions that change screen return the next page object |
-| `flows.py` | `Shopper`: journeys across screens (sign in, fill the cart, buy) |
+| `flows.py` | `Shopper`: journeys across screens (sign in, fill the cart, start the checkout, buy) |
+| `steps.py` | `step`: the numbered steps of a test; `@action`: names each page object, client or flow action, shown under the step that made it |
+| `step_rules.py` | Checks before a run that every test is one numbered list of steps |
 | `conftest.py` | Fixtures that hand these to tests (dependency injection) |
 
 Adding a screen means a new page object and fixture, not edits to existing tests. A run
@@ -134,7 +136,8 @@ failed and broken tests first):
 allure open reports/allure-report
 ```
 
-In the Allure report, every UI test carries its screenshot. Some useful variations:
+In the Allure report, every test lists its numbered steps, with each verification as a step of
+its own, and every UI test carries its screenshot. Some useful variations:
 
 ```bash
 pytest tests/ui/test_sign_in.py::test_login -q             # one test

@@ -16,6 +16,8 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `tests/framework/api/` | `ApiSession` (transport) and one client per API area, never asserting |
 | `tests/framework/pages/` | Page objects: shared components and one class per screen |
 | `tests/framework/flows.py` | `Shopper`: journeys across screens |
+| `tests/framework/steps.py` | `step`: the numbered steps of a test; `@action`: names a page object, client or flow action in the Allure report |
+| `tests/framework/step_rules.py` | Checks the numbered steps before a run |
 | `tests/conftest.py` | Fixtures: starts the shop if needed, empties it per test, attaches screenshots |
 | `tests/api/`, `tests/ui/` | API tests and browser tests |
 | `run_suite.sh` | Runs the suite and writes `reports/`, `test-results/`, `logs/` |
@@ -52,6 +54,15 @@ pytest tests/api -q                   # one area while you work
 - API clients return responses and never assert; tests assert.
 - Test names read as plain sentences about behaviour (`test_cancelled_order_shows_the_refund`),
   not about code. Every test and helper has a one-line docstring saying what it proves or does.
+- A test is one numbered list of steps, `with step(1, "Sign in as anna"):`. Every line of the
+  test sits in a step, and the numbers are typed and run 1, 2, 3. A step either does something
+  or verifies something, never both: a verification is the next step after the action it
+  checks, and its title starts with "Verify that" (or "Assert that" where it reads better).
+  The last step is always a verification. A run stops before it starts when a test breaks this.
+- Every action in a page object, client or flow has `@action("...")`; it shows without a number
+  under the step that made it.
+- Titles say what is done or expected in plain words, never a password and never why a test
+  fails.
 - Test good cases, bad cases (wrong input, unknown ids, wrong account) and edge cases (empty
   cart, first and last item, limits).
 - No test depends on another test or on outside websites. Every test starts from an empty shop.
