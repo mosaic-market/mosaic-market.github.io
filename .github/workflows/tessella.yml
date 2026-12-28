@@ -1,0 +1,55 @@
+# Tessella triages the suite's failures with a local model on the runner and comments on the
+# pull request, through its published GitHub Action, as it would for any team's repository.
+# Optional repository settings (Settings > Secrets and variables > Actions):
+#   variables JIRA_URL, JIRA_PROJECT_ID, JIRA_ISSUE_TYPE_ID, SMTP_HOST
+#   secrets   TESSELLA_EMAIL_TO, SMTP_USERNAME, SMTP_PASSWORD
+name: Tessella
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360  # GitHub's own limit: the triage runs to the end
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm install -g allure-commandline
+      - name: Install the suite and give Tessella its settings
+        env:
+          SMTP_HOST: ${{ vars.SMTP_HOST }}
+        run: |
+          pip install -r requirements.txt
+          playwright install --with-deps chromium
+          cp tessella.example.yaml tessella.yaml
+          sed -i "s/allow: \[\"127/allow: [\"api.github.com\", \"${SMTP_HOST:-api.github.com}\", \"127/" tessella.yaml
+      - name: Run the suite
+        run: |
+          bash run_suite.sh -q
+          allure generate reports/allure-results -o reports/allure-single --single-file --clean
+          cp reports/allure-single/index.html reports/allure-report.html
+      - id: allure
+        uses: actions/upload-artifact@v7
+        with:
+          path: reports/allure-report.html
+          archive: false
+      - uses: sbqeng/tessella@master
+        with:
+          links: Allure report=${{ steps.allure.outputs.artifact-url }}
+          allure-url: ${{ steps.allure.outputs.artifact-url }}
+          allure-file: reports/allure-report.html
+          jira-url: ${{ vars.JIRA_URL }}
+          jira-project-id: ${{ vars.JIRA_PROJECT_ID }}
+          jira-issue-type-id: ${{ vars.JIRA_ISSUE_TYPE_ID }}
+          email-to: ${{ secrets.TESSELLA_EMAIL_TO }}
+          smtp-host: ${{ vars.SMTP_HOST }}
+          smtp-username: ${{ secrets.SMTP_USERNAME }}
+          smtp-password: ${{ secrets.SMTP_PASSWORD }}

@@ -1,9 +1,10 @@
-# Mosaic Market: the demo shop
+# Mosaic Market
 
 A small tile shop with the features of a classic practice store (test personas, sorting,
 a cart, a three-step checkout), a smoother interface and a full Playwright suite (API and
-UI) built on page objects. It is Tessella's test target and demo: run the suite, point
-Tessella at the reports, and see what it makes of the failures.
+UI) built on page objects. It is the application under test for
+[Tessella](https://github.com/sbqeng/tessella): run the suite, point Tessella at the
+reports, and see what it makes of the failures.
 
 - **Backend:** Starlette (the toolkit FastAPI is built on) on uvicorn, with in-memory data.
 - **Frontend:** one HTML page, no build step: sign-in, patterns (sort, search), product page,
@@ -53,9 +54,11 @@ Adding a screen means a new page object and fixture, not edits to existing tests
 
 ## Run it yourself, step by step
 
-The commands assume the repository is at `~/Documents/Projects/tessella` and its virtual
-environment is `venv/` in the repository root, as set up in the main README's Getting
-started. Adjust the paths if yours differ. You need two terminals: one runs the shop, the
+The shop lives inside a Tessella checkout, in its git-ignored `examples/demo_shop` folder, so
+it shares Tessella's virtual environment and local models. The commands assume Tessella is at
+`~/Documents/Projects/tessella` with its virtual environment in `venv/`, as set up in
+[Tessella's Getting started](https://github.com/sbqeng/tessella#getting-started). Adjust the
+paths if yours differ. You need two terminals: one runs the shop, the
 other runs everything else.
 
 ### Step 1: Install (once)
@@ -65,6 +68,7 @@ cd ~/Documents/Projects/tessella
 source venv/bin/activate
 pip install -e ".[all,dev]"            # Tessella itself, if you have not done it yet
 
+git clone https://github.com/sbqeng/mosaic-market examples/demo_shop
 cd examples/demo_shop
 pip install -r requirements.txt        # starlette, uvicorn, pytest, allure-pytest, pytest-playwright
 playwright install chromium            # the browser the UI tests drive (about 150 MB)
@@ -192,7 +196,7 @@ tessella queue                         # review at http://localhost:8484
 ```
 
 On a CPU-only laptop expect about a minute per model step. The config turns off the
-model's thinking phase and caps each group of failures at 4 steps; the main README's
+model's thinking phase and caps each group of failures at 4 steps; Tessella's README's
 "Choosing models" section has bigger options.
 
 In the queue, approve, edit, reject or delete each draft. Nothing is filed anywhere until
@@ -225,7 +229,7 @@ Restarting the shop empties its data. The shop and tests never write outside thi
 | Results look stale or odd | The tests reuse whatever shop is on port 8765; restart it from this folder |
 | You need another port | `uvicorn shop.app:app --port 9000`, then `DEMO_SHOP_URL=http://127.0.0.1:9000 bash run_suite.sh`; change `probe.base_url` and `network.allow` in `tessella.yaml` too |
 | `Executable doesn't exist` from Playwright | `playwright install chromium` inside the activated venv |
-| `ModuleNotFoundError: No module named 'shop'` | Run pytest from `examples/demo_shop`; its `pytest.ini` adds the folder to the path |
+| `ModuleNotFoundError: No module named 'shop'` | Run pytest from this repository's root; its `pytest.ini` adds the folder to the path |
 | `tessella: command not found` | Activate the venv: `source ../../venv/bin/activate` |
 | The shop's font looks plain | It loads Bricolage Grotesque from Google Fonts and falls back to a system font offline. Tests do not depend on it |
 
@@ -238,13 +242,13 @@ Restarting the shop empties its data. The shop and tests never write outside thi
 - **Probe** reads the Playwright traces, links IDs across steps (the order ID from
   `POST /api/orders` into `/pay` and `/cancel`) and lists the mutations it would try, such
   as an identity swap or a parallel pay. Replaying them against the live shop is v2.
-- `logs/app.log` is already written in a form Tessella's file log adapter reads; wiring
-  log evidence into the triage pipeline is on the v1 list.
+- **Logs:** triage reads `logs/app.log` around each failing test's time window and cites
+  errors, failed requests and tracebacks as backend evidence.
 
 ## Layout
 
 ```
-demo_shop/
+mosaic-market/
 ├── shop/
 │   ├── app.py          routes, request log
 │   ├── store.py        orders, payments, refunds
@@ -257,8 +261,21 @@ demo_shop/
 ├── pytest.ini
 ├── requirements.txt
 ├── run_suite.sh       runs the suite, writes reports/
-└── tessella.yaml
+├── tessella.example.yaml   Tessella settings for this shop (copy to tessella.yaml)
+├── tessella-decisions/     review decisions committed from CI
+├── CLAUDE.md          rules for code and tests in this repository
+└── .github/workflows/ the suite and Tessella on every pull request, code review
 ```
+
+## Continuous integration
+
+Every pull request runs two workflows:
+
+| Workflow | What it checks |
+|---|---|
+| `suite.yml` | The shop starts, the whole suite runs to the end and writes its reports. Some tests fail on a normal run, so a red test does not fail this job; a suite that crashes or writes no report does |
+| `tessella.yml` | Tessella triages the run with a local model on the runner, through its published GitHub Action, and comments on the pull request, as it would for any team's repository |
+| `code-review.yml` | Claude reviews the change against `CLAUDE.md`. Needs the `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret, and skips quietly without one |
 
 The accounts (`anna` / `anna-pass`, `bob` / `bob-pass`, the personas with `mosaic-pass`)
 and the `/api/test/reset` endpoint exist only for this demo.
