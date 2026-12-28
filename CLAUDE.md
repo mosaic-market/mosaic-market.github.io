@@ -11,6 +11,7 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `shop/app.py` | Routes and the request log (`logs/app.log`) |
 | `shop/store.py` | Orders, payments, refunds: in-memory data |
 | `shop/static/index.html` | The whole front end, no build step |
+| `index.html`, `pages/` | The GitHub Pages entry: runs `shop/` as it is inside the visitor's browser. The suite does not use it |
 | `tests/framework/data.py` | Test data by meaning: accounts, products, delivery details, prices |
 | `tests/framework/api/` | `ApiSession` (transport) and one client per API area, never asserting |
 | `tests/framework/pages/` | Page objects: shared components and one class per screen |
