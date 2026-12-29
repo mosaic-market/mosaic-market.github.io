@@ -1,7 +1,7 @@
 """Checks, before a run, that every test is one numbered list of steps.
 
 It reads the code of the collected tests and never runs them. The rules are in CLAUDE.md,
-"Rules for tests".
+"Rules for API and browser tests".
 """
 
 from __future__ import annotations
