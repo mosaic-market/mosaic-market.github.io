@@ -12,6 +12,10 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `shop/store.py` | Orders, payments, refunds: in-memory data |
 | `shop/catalogue/` | Patterns, filters and their addresses |
 | `shop/stock/` | The sheets left of each pattern |
+| `shop/orders/` | One order: its status, times and details screen |
+| `shop/wish_list/`, `shop/address/` | What a shopper saves: patterns for later and the main address |
+| `shop/account/` | My account: its screens and addresses |
+| `shop/screens.py` | Fills in the HTML templates |
 | `shop/static/index.html` | The whole front end, no build step |
 | `index.html`, `pages/` | The GitHub Pages entry: runs `shop/` as it is inside the visitor's browser. The suite does not use it |
 | `tests/framework/data.py` | Test data by meaning: accounts, products, delivery details, prices |

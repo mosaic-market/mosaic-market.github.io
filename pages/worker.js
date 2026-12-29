@@ -3,12 +3,18 @@
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
 
 const SHOP_FILES = [
-  "shop/app.py", "shop/errors.py", "shop/store.py",
+  "shop/app.py", "shop/errors.py", "shop/request_body.py", "shop/screens.py", "shop/store.py",
+  "shop/account/layout.html", "shop/account/overview.html", "shop/account/routes.py",
+  "shop/address/address.html", "shop/address/address.py", "shop/address/service.py",
   "shop/catalogue/filters.html", "shop/catalogue/filters.py", "shop/catalogue/pattern.py",
   "shop/catalogue/patterns.py", "shop/catalogue/routes.py", "shop/catalogue/service.py",
-  "shop/stock/stock.py",
+  "shop/orders/order.html", "shop/orders/order.py", "shop/stock/stock.py",
+  "shop/wish_list/service.py", "shop/wish_list/wish_list.html",
 ];
-const FOLDERS = ["shop/catalogue", "shop/stock", "shop/static/pictures"];
+const FOLDERS = [
+  "shop/account", "shop/address", "shop/catalogue", "shop/orders", "shop/static/pictures",
+  "shop/stock", "shop/wish_list",
+];
 
 let backend;
 

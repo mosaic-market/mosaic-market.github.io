@@ -9,7 +9,7 @@ whose reports, traces and logs carry everything needed to investigate a failure.
 - **Frontend:** one HTML page, no build step: sign-in, twelve patterns with pictures (sort, search,
   filters by room, material, price and stock), product page,
   cart (quantities, undo), checkout (details, overview with discount, thank-you), my orders,
-  a side menu (all patterns, my orders, about, reset app state, log out). Cart, sign-in and
+  my account (recent orders, order details, wish list, main address), a side menu. Cart, sign-in and
   sort order survive a reload; dark mode, phone layout and keyboard navigation work.
 - **Tests:** everything on Playwright: API tests on its request context, UI tests with
   pytest-playwright, an Allure report with a screenshot per UI test, a Playwright trace per
@@ -176,6 +176,10 @@ mosaic-market/
 │   ├── errors.py       the errors a shopper can cause
 │   ├── catalogue/      patterns and filters
 │   ├── stock/          sheets left of each pattern
+│   ├── orders/         one order and its details screen
+│   ├── wish_list/      patterns saved for later
+│   ├── address/        the main address
+│   ├── account/        my account screens
 │   ├── static/pictures/ one picture per pattern
 │   └── static/index.html
 ├── index.html         the online shop's entry page (GitHub Pages)

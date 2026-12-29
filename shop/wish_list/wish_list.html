@@ -1,0 +1,23 @@
+{% extends "account/layout.html" %}
+{% set current = "Wish list" %}
+{% block body %}
+<h1>Wish list</h1>
+<p class="lede">Patterns you saved for later. They stay here when you log out.</p>
+{% if patterns %}
+<div class="panel-head">
+  <b data-testid="wish-count">{{ patterns | length }} {{ "pattern" if patterns | length == 1 else "patterns" }}</b>
+  {% if available %}<button class="btn small" type="button" data-to-cart="{{ available | tojson | forceescape }}" data-testid="add-available">Add available to cart</button>{% endif %}
+</div>
+{% for pattern in patterns %}
+<div class="panel wish-row" data-testid="wish-{{ pattern.id }}">
+  <a class="swatch" href="#/product/{{ pattern.id }}" style="background:{{ pattern.art }}" aria-label="{{ pattern.name }}, see details"></a>
+  <span><b>{{ pattern.name }}</b><br><span class="per">{{ pattern.stock_label }}</span></span>
+  <span class="price">{{ pattern.price | money }}</span>
+  <button class="btn small" type="button" data-to-cart="{{ {pattern.id: 1} | tojson | forceescape }}" data-testid="wish-add-{{ pattern.id }}"{% if not pattern.most_per_order %} disabled{% endif %}>{{ "Add to cart" if pattern.most_per_order else "Sold out" }}</button>
+  <button class="btn remove small" type="button" data-unwish="{{ pattern.id }}" data-testid="wish-remove-{{ pattern.id }}">Remove</button>
+</div>
+{% endfor %}
+{% else %}
+<div class="empty-state" data-testid="wish-empty"><p>Nothing saved yet.</p><a class="btn" href="#/inventory">Browse patterns</a></div>
+{% endif %}
+{% endblock %}

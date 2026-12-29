@@ -1,0 +1,34 @@
+{% extends "account/layout.html" %}
+{% set current = "Overview" %}
+{% block body %}
+<h1>Hello, {{ user | capitalize }}.</h1>
+<p class="lede">Your orders, saved patterns and address in one place.</p>
+<section class="panel" data-testid="recent-orders">
+  <div class="panel-head"><h2>Recent orders</h2><a class="link" href="#/orders">All orders</a></div>
+  {% for order in orders %}
+  <div class="account-row" data-testid="recent-order-{{ order.id }}">
+    <span><b>Order {{ order.id }}</b><br><span class="per">{{ order.timeline()[0].time }}</span></span>
+    <span class="price">{{ order.total | money }}</span>
+    <span class="status" data-s="{{ order.status }}">{{ order.status }}</span>
+    <a class="link" href="#/orders/{{ order.id }}">Details</a>
+  </div>
+  {% else %}
+  <p class="per">No orders yet.</p>
+  {% endfor %}
+</section>
+<section class="panel" data-testid="saved-patterns">
+  <div class="panel-head"><h2>Wish list</h2><a class="link" href="#/wish-list">See the list</a></div>
+  <div class="saved-row">
+  {% for pattern in patterns %}
+    <a href="#/product/{{ pattern.id }}"><span class="swatch" style="background:{{ pattern.art }}"></span><b>{{ pattern.name }}</b><br><span class="per">{{ pattern.price | money }}, {{ pattern.stock_label | lower }}</span></a>
+  {% else %}
+    <p class="per">Nothing saved yet. Press the heart on a pattern to keep it here.</p>
+  {% endfor %}
+  </div>
+</section>
+<section class="panel" data-testid="main-address">
+  <div class="panel-head"><h2>Main address</h2><a class="link" href="#/address">{{ "Change" if address else "Add" }}</a></div>
+  {% if address %}<p>{{ address.first_name }} {{ address.last_name }}, {{ address.postal_code }}</p>
+  {% else %}<p class="per">Save an address and checkout fills it in for you.</p>{% endif %}
+</section>
+{% endblock %}

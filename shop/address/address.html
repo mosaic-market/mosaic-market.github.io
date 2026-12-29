@@ -1,0 +1,16 @@
+{% extends "account/layout.html" %}
+{% set current = "Main address" %}
+{% block body %}
+<h1>Main address</h1>
+<p class="lede">Checkout fills this in for you.</p>
+<form class="panel" id="address-form" novalidate>
+  <label for="address-first-name">First name</label>
+  <input type="text" id="address-first-name" name="first_name" value="{{ address.first_name or '' }}" autocomplete="given-name">
+  <label for="address-last-name">Last name</label>
+  <input type="text" id="address-last-name" name="last_name" value="{{ address.last_name or '' }}" autocomplete="family-name">
+  <label for="address-postal-code">Postal code</label>
+  <input type="text" id="address-postal-code" name="postal_code" value="{{ address.postal_code or '' }}" autocomplete="postal-code">
+  <p class="field-error" id="address-error" data-testid="address-error" role="alert" hidden></p>
+  <button class="btn" type="submit" data-testid="save-address" style="margin-top:16px">Save address</button>
+</form>
+{% endblock %}

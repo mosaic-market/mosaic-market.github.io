@@ -22,17 +22,23 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from shop.account.routes import AccountRoutes
+from shop.address.service import AddressService
 from shop.catalogue.patterns import PATTERNS
 from shop.catalogue.routes import CatalogueRoutes
 from shop.catalogue.service import CatalogueService
 from shop.errors import ShopError
+from shop.request_body import json_body
 from shop.stock.stock import Stock
 from shop.store import PERSONAS, Store
+from shop.wish_list.service import WishListService
 
 STATIC = Path(__file__).parent / "static"
 LOG_PATH = Path(os.environ.get("DEMO_SHOP_LOG", Path(__file__).parent.parent / "logs" / "app.log"))
 store = Store(Stock(PATTERNS))
 catalogue = CatalogueService(PATTERNS, store.stock)
+wish_lists = WishListService(PATTERNS)
+addresses = AddressService()
 
 log = logging.getLogger("shop")
 if not log.handlers:
@@ -67,14 +73,6 @@ def _token(request: Request) -> str | None:
     return header.removeprefix("Bearer ").strip() or None
 
 
-async def _body(request: Request) -> dict:
-    try:
-        data = await request.json()
-    except ValueError:
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _user(request: Request) -> str:
     return store.user_for(_token(request))
 
@@ -93,7 +91,7 @@ async def recommendations(request: Request):
 
 
 async def login(request: Request):
-    body = await _body(request)
+    body = await json_body(request)
     username = str(body.get("username", ""))
     token = await run_in_threadpool(store.login, username, str(body.get("password", "")))
     return JSONResponse({"token": token, "username": username,
@@ -107,7 +105,7 @@ async def list_orders(request: Request):
 
 async def create_order(request: Request):
     user = _user(request)
-    body = await _body(request)
+    body = await json_body(request)
     ship_to = body.get("ship_to") if isinstance(body.get("ship_to"), dict) else None
     order = await run_in_threadpool(store.create_order, user, body.get("items") or [],
                                     body.get("discount_code"), ship_to)
@@ -143,6 +141,8 @@ async def charges(request: Request):
 async def reset(request: Request):
     """Test helper: empty the shop between tests. A real shop would not expose this."""
     store.reset()
+    wish_lists.saved.clear()
+    addresses.saved.clear()
     return JSONResponse({"reset": True})
 
 
@@ -156,6 +156,7 @@ routes = [
     Route("/api/health", health),
     Mount("/shop/static/pictures", StaticFiles(directory=STATIC / "pictures")),
     *CatalogueRoutes(catalogue).all(),
+    *AccountRoutes(store, catalogue, wish_lists, addresses, signed_in=_user).all(),
     Route("/api/recommendations", recommendations),
     Route("/api/auth/login", login, methods=["POST"]),
     Route("/api/orders", list_orders, methods=["GET"]),

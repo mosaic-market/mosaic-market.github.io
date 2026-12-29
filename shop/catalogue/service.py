@@ -21,6 +21,11 @@ class CatalogueService:
                 if all(self._fits(pattern, group, ticked.get(group.name, []))
                        for group in FILTER_GROUPS)]
 
+    def shown(self, product_ids: list[int]) -> list[dict]:
+        """These patterns, in this order, ready to show."""
+        patterns = {pattern.id: pattern for pattern in self._patterns}
+        return [self._shown(patterns[product_id]) for product_id in product_ids]
+
     def filter_panel(self) -> list[dict]:
         """The filter groups, with the number of patterns behind each box."""
         return [{"name": group.name, "title": group.title,

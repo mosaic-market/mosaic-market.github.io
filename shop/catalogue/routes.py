@@ -2,17 +2,13 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
-from jinja2 import Environment, FileSystemLoader
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, Response
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from shop.catalogue.filters import FILTER_GROUPS
 from shop.catalogue.service import CatalogueService
-
-TEMPLATES = Environment(loader=FileSystemLoader(Path(__file__).parent), autoescape=True)
+from shop.screens import screen
 
 
 class CatalogueRoutes:
@@ -34,5 +30,4 @@ class CatalogueRoutes:
 
     async def _filter_panel(self, request: Request) -> Response:
         """The filter boxes as HTML, ready to put on the patterns screen."""
-        panel = TEMPLATES.get_template("filters.html")
-        return HTMLResponse(panel.render(groups=self._service.filter_panel()))
+        return screen("catalogue/filters.html", groups=self._service.filter_panel())

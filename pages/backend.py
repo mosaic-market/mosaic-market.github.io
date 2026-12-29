@@ -22,8 +22,8 @@ async def _run_directly(work, *args, **kwargs):
 # shop.app picks this up when it is imported below.
 starlette.concurrency.run_in_threadpool = _run_directly
 
-from shop.app import app, store  # noqa: E402
-from shop.store import Order  # noqa: E402
+from shop.app import addresses, app, store, wish_lists  # noqa: E402
+from shop.orders.order import Order  # noqa: E402
 
 FIRST_ORDER_NUMBER = 1001
 
@@ -32,7 +32,8 @@ def snapshot() -> str:
     """The shop's data as JSON."""
     return json.dumps({"orders": [asdict(o) for o in store.orders.values()],
                        "tokens": store.tokens, "charges": store.charges,
-                       "stock": store.stock.levels()})
+                       "stock": store.stock.levels(),
+                       "wish_lists": wish_lists.saved, "addresses": addresses.saved})
 
 
 def restore(saved: str) -> None:
@@ -42,11 +43,13 @@ def restore(saved: str) -> None:
         orders = {o["id"]: Order(**o) for o in data["orders"]}
         tokens, charges = dict(data["tokens"]), list(data["charges"])
         levels = {int(product_id): left for product_id, left in data.get("stock", {}).items()}
+        saved_patterns, saved_addresses = dict(data.get("wish_lists", {})), dict(data.get("addresses", {}))
     except (ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"The saved shop could not be read, starting empty: {error}")
         return
     store.orders, store.tokens, store.charges = orders, tokens, charges
     store.stock.restore(levels)
+    wish_lists.saved, addresses.saved = saved_patterns, saved_addresses
     store._ids = itertools.count(max(orders, default=FIRST_ORDER_NUMBER - 1) + 1)
 
 

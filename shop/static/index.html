@@ -192,6 +192,29 @@
   .done-card { background: var(--plate); border-radius: 10px; padding: clamp(24px, 5vw, 48px); text-align: center; max-width: 640px; margin: 0 auto; border-top: 6px solid var(--verdigris); }
   .done-card .tick { width: 72px; height: 72px; border-radius: 999px; background: var(--verdigris); color: #fff; display: grid; place-items: center; font-size: 38px; margin: 0 auto 16px; }
 
+  /* ---- my account ---- */
+  .account { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .account-menu { background: var(--plate); border-radius: 10px; padding: 10px; display: grid; gap: 2px; }
+  .account-menu a { padding: 10px 12px; border-radius: 6px; font-weight: 600; text-decoration: none; }
+  .account-menu a:hover { background: var(--wall); }
+  .account-menu a[aria-current] { background: var(--lapis); color: #fff; }
+  .panel { background: var(--plate); border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+  .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .account-row { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--grout); }
+  .account-row > :first-child { flex: 1; }
+  .saved-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .saved-row a { text-decoration: none; } .saved-row p { grid-column: 1 / -1; margin: 0; }
+  .saved-row .swatch { aspect-ratio: 4 / 3; border-radius: 6px; margin-bottom: 8px; }
+  .wish-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; }
+  .wish-row .swatch { aspect-ratio: 4 / 3; border-radius: 6px; }
+  .timeline { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; }
+  .timeline li { flex: 1; display: grid; padding-top: 10px; border-top: 6px solid var(--grout); color: var(--muted); }
+  .timeline li.done { border-color: var(--verdigris); color: var(--ink); }
+  .tile { position: relative; }
+  .heart { width: 40px; height: 40px; border: 0; border-radius: 999px; background: #f7f8f5; color: #a3242c; cursor: pointer; font-size: 22px; line-height: 1; display: inline-grid; place-items: center; }
+  .tile .heart { position: absolute; top: 10px; right: 10px; }
+  .btn:disabled.small { cursor: not-allowed; }
+
   /* ---- orders ---- */
   .order { background: var(--plate); border-radius: 10px; padding: 16px; margin-bottom: 10px; }
   .order-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -229,7 +252,8 @@
   body[data-persona=visual] .bar .badge { transform: translate(-14px, 10px); }
 
   @media (max-width: 900px) {
-    .shop-floor { grid-template-columns: minmax(0, 1fr); }
+    .shop-floor, .account { grid-template-columns: minmax(0, 1fr); }
+    .account-menu { grid-template-columns: repeat(2, 1fr); }
     .two, .detail { grid-template-columns: 1fr; }
     .summary { position: static; }
   }
@@ -237,7 +261,8 @@
     .signin { grid-template-columns: 1fr; min-height: 0; }
     .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .picks-row { grid-template-columns: 1fr; }
-    .who { display: none; }
+    .who, .wide-only { display: none; }
+    .wish-row { grid-template-columns: 90px minmax(0, 1fr) auto; } .wish-row .btn { grid-column: span 1; } .wish-row > :nth-child(4) { grid-column: 2; justify-self: start; }
     .lines li { grid-template-columns: 56px minmax(0, 1fr); }
     .lines li > :nth-child(3), .lines li > :nth-child(4) { grid-column: 2; justify-self: start; }
     .chip { width: 56px; height: 56px; }
@@ -253,6 +278,8 @@
   <a class="brand" href="#/inventory"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Mosaic Market</a>
   <span class="grow"></span>
   <span class="who" id="who">Not signed in</span>
+  <a class="icon-btn wide-only" id="wish-link" href="#/wish-list" data-testid="wish-link" hidden>Wish list <b id="wish-count" data-testid="wish-link-count">0</b></a>
+  <a class="icon-btn wide-only" id="account-link" href="#/account" data-testid="account-link" hidden>My account</a>
   <a class="icon-btn" id="cart-link" href="#/cart" data-testid="cart-link" hidden>
     <span>Cart</span><span class="badge" data-testid="cart-count" id="cart-count" data-empty="true">0</span>
   </a>
@@ -263,7 +290,9 @@
   <button class="close" id="menu-close" type="button" aria-label="Close menu">&times;</button>
   <h2>Menu</h2>
   <a href="#/inventory" data-testid="menu-all-items">All patterns</a>
+  <a href="#/account" data-testid="menu-account">My account</a>
   <a href="#/orders" data-testid="menu-orders">My orders</a>
+  <a href="#/wish-list" data-testid="menu-wish-list">Wish list</a>
   <a href="#/about" data-testid="menu-about">About</a>
   <button type="button" id="menu-reset" data-testid="menu-reset">Reset app state</button>
   <button type="button" id="menu-logout" data-testid="menu-logout">Log out</button>
@@ -284,7 +313,7 @@
   ];
   const DISCOUNTS = { MOSAIC10: 0.10, TILE25: 0.25 };  // a preview; the server decides
   const SORTS = { az: "Name (A to Z)", za: "Name (Z to A)", lohi: "Price (low to high)", hilo: "Price (high to low)" };
-  const state = { token: null, user: null, persona: null, products: [], byId: {}, filters: "", matching: null, cart: new Map(),
+  const state = { token: null, user: null, persona: null, products: [], byId: {}, filters: "", matching: null, wished: new Set(), address: null, cart: new Map(),
                   sort: "az", query: "", info: null, code: "", orders: [] };
   const $ = (id) => document.getElementById(id);
   const app = $("app");
@@ -298,16 +327,16 @@
   };
 
   class ApiError extends Error { constructor(status, message) { super(message); this.status = status; } }
-  async function api(path, { method = "GET", body } = {}) {
+  async function send(path, { method = "GET", body } = {}) {
     const headers = { "content-type": "application/json" };
     if (state.token) headers.authorization = "Bearer " + state.token;
     const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const text = await res.text();
-    let data;
-    try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
-    if (!res.ok) throw new ApiError(res.status, (data && data.error) || text || res.statusText);
-    return data;
+    if (!res.ok) throw new ApiError(res.status, errorText(text) || res.statusText);
+    return text;
   }
+  function errorText(text) { try { return JSON.parse(text).error || text; } catch { return text; } }
+  async function api(path, options) { return JSON.parse((await send(path, options)) || "{}"); }
 
   let toastTimer;
   function toast(message, kind = "ok", undo = null) {
@@ -356,7 +385,7 @@
   function chrome() {
     const signed = !!state.token;
     $("menu-button").hidden = !signed;
-    $("cart-link").hidden = !signed;
+    ["cart-link", "wish-link", "account-link"].forEach((id) => { $(id).hidden = !signed; });
     $("who").textContent = signed ? `Signed in as ${state.user}` : "Not signed in";
     document.body.dataset.persona = state.persona || "";
   }
@@ -377,7 +406,7 @@
     toast("App state reset: your cart is empty."); route();
   });
   $("menu-logout").addEventListener("click", () => {
-    state.token = state.user = state.persona = null; state.cart = new Map(); clearFilters(); saveSession(); menu(false);
+    state.token = state.user = state.persona = null; state.cart = new Map(); state.info = state.address = null; state.wished = new Set(); clearFilters(); saveSession(); menu(false);
     chrome(); updateBadge(false); location.hash = "#/login";
   });
 
@@ -407,6 +436,51 @@
     });
   }
   const stockLabel = (p) => `<span class="stock" data-testid="stock-${p.id}"${p.most_per_order === 0 ? " data-out" : p.stock_label.startsWith("Only") ? " data-few" : ""}>${esc(p.stock_label)}</span>`;
+
+  // ---- my account: Python prepares these screens, the page shows them and passes clicks on ----
+  async function loadAccount() {
+    try {
+      const [wishes, address] = await Promise.all([api("/api/wish-list"), api("/api/address")]);
+      state.address = address; keepWishes(wishes);
+    } catch (ex) { toast(describe(ex), "error"); }
+  }
+  function keepWishes({ product_ids }) {
+    state.wished = new Set(product_ids);
+    $("wish-count").textContent = state.wished.size;
+    document.querySelectorAll("[data-wish]").forEach((b) => { b.outerHTML = heart(state.byId[b.dataset.wish]); });
+  }
+  const saveWish = (id) => api("/api/wish-list", { method: "POST", body: { product_id: id } }).then(keepWishes);
+  const removeWish = (id) => api(`/api/wish-list/${id}`, { method: "DELETE" }).then(keepWishes);
+  function heart(p) {
+    const saved = state.wished.has(p.id);
+    return `<button class="heart" type="button" data-wish="${p.id}" data-testid="heart-${p.id}" aria-pressed="${saved}" aria-label="${esc(p.name)} on the wish list">${saved ? "&#9829;" : "&#9825;"}</button>`;
+  }
+  function putInCart(sheets) {
+    Object.entries(sheets).forEach(([id, qty]) => setCart(+id, (state.cart.get(+id) || 0) + qty));
+    location.hash = "#/cart";
+  }
+  async function saveAddress(form) {
+    const error = form.querySelector("#address-error");
+    try {
+      state.address = await api("/api/address", { method: "PUT", body: Object.fromEntries(new FormData(form)) });
+      error.hidden = true; toast("Address saved.");
+    } catch (ex) { error.textContent = ex instanceof ApiError ? ex.message : describe(ex); error.hidden = false; }
+  }
+  async function viewScreen(name, title) {
+    const v = show(`<p class="per">Loading…</p>`, title);
+    try { v.innerHTML = await send(`/api/screens/${name}`); }
+    catch (ex) { v.innerHTML = `<div class="empty-state" data-testid="screen-error"><p>${esc(describe(ex))}</p><a class="btn" href="#/account">My account</a></div>`; }
+  }
+  app.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-wish], [data-unwish], [data-to-cart]");
+    if (!b) return;
+    if (b.dataset.toCart) return putInCart(JSON.parse(b.dataset.toCart));
+    try {
+      if (b.dataset.unwish) { await removeWish(+b.dataset.unwish); route(); return; }
+      await (state.wished.has(+b.dataset.wish) ? removeWish : saveWish)(+b.dataset.wish);
+    } catch (ex) { toast(describe(ex), "error"); }
+  });
+  app.addEventListener("submit", (e) => { if (e.target.id === "address-form") { e.preventDefault(); saveAddress(e.target); } });
 
   // ---- views ----
   function show(html, title) {
@@ -462,7 +536,7 @@
       try {
         const res = await api("/api/auth/login", { method: "POST", body: { username, password } });
         state.token = res.token; state.user = res.username; state.persona = res.persona;
-        saveSession(); loadCart(); chrome();
+        saveSession(); loadCart(); chrome(); await loadAccount();
         location.hash = "#/inventory";
       } catch (ex) {
         fail(ex instanceof ApiError ? ex.message : describe(ex));
@@ -528,7 +602,7 @@
       if (!list.length) { grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1" data-testid="no-results"><p>No pattern matches &ldquo;${esc(state.query)}&rdquo;.</p><button class="btn quiet" type="button" id="clear-search">Clear the search</button></div>`; return; }
       grid.innerHTML = list.map((p) => `
         <article class="tile" data-testid="product-${p.id}">
-          <a class="swatch" href="#/product/${p.id}" style="background:${art(p)}" aria-label="${esc(p.name)}, see details"></a>
+          <a class="swatch" href="#/product/${p.id}" style="background:${art(p)}" aria-label="${esc(p.name)}, see details"></a>${heart(p)}
           <div class="tile-body">
             <a class="tile-name" href="#/product/${p.id}" data-testid="name-${p.id}">${esc(p.name)}</a>
             <p class="tile-desc">${esc(p.desc)}</p>
@@ -568,7 +642,7 @@
           <h1>${esc(p.name)}</h1>
           <p class="lede" style="margin:0">${esc(p.desc)}</p>
           <span class="price">${money(shownPrice(p))} <span class="per">per sheet, VAT included</span></span>
-          <p>${stockLabel(p)}</p>
+          <p class="row">${stockLabel(p)}${heart(p)}</p>
           <div id="buy"></div>
         </div>
       </div>`, p.name);
@@ -618,7 +692,7 @@
 
   function viewInfo() {
     if (!state.cart.size) { location.hash = "#/cart"; return; }
-    const i = state.info || {};
+    const i = state.info || state.address || {};
     const v = show(`${steps(1)}<h1>Your details</h1><p class="lede">Where should the sheets go?</p>
       <form class="card" id="info" novalidate style="max-width:560px">
         <label for="first-name">First name</label><input type="text" id="first-name" data-testid="first-name" value="${esc(i.first_name || "")}" autocomplete="given-name">
@@ -715,7 +789,7 @@
       box.innerHTML = [...state.orders].reverse().map((o) => {
         const canPay = o.status === "created", canCancel = o.status === "created" || o.status === "paid";
         return `<div class="order" data-testid="order-${o.id}">
-          <div class="order-head"><b>Order ${o.id}</b><span class="status" data-s="${o.status}" data-testid="status-${o.id}">${o.status}</span></div>
+          <div class="order-head"><b>Order ${o.id}</b><span class="status" data-s="${o.status}" data-testid="status-${o.id}">${o.status}</span></div><a class="link" href="#/orders/${o.id}" data-testid="details-${o.id}">Details</a>
           <div class="order-items">${o.items.map((i) => `${i.qty} &times; ${esc(i.name)}`).join(", ")} &middot; ${money(o.total)}${o.discount_code ? ` with ${esc(o.discount_code)}` : ""}</div>
           <div class="order-actions">
             ${canPay ? `<button class="btn small" type="button" data-pay="${o.id}" data-testid="pay-${o.id}">Pay ${money(o.total)}</button>` : ""}
@@ -758,7 +832,9 @@
     if (signed && parts[0] === "login") { location.hash = "#/inventory"; return; }
     const views = {
       login: viewLogin, inventory: viewInventory, product: () => viewProduct(+parts[1]), cart: viewCart,
-      orders: viewOrders, about: viewAbout,
+      orders: () => parts[1] ? viewScreen(`orders/${+parts[1]}`, `Order ${+parts[1]}`) : viewOrders(), about: viewAbout,
+      account: () => viewScreen("account", "My account"), "wish-list": () => viewScreen("wish-list", "Wish list"),
+      address: () => viewScreen("address", "Main address"),
       checkout: () => ({ info: viewInfo, overview: viewOverview, complete: () => viewComplete(parts[2]) }[parts[1]] || viewInfo)(),
     };
     (views[parts[0]] || viewInventory)();
@@ -776,7 +852,7 @@
       try { await api("/api/orders"); }  // a session from before a shop restart is gone
       catch { state.token = state.user = state.persona = null; saveSession(); }
     }
-    if (state.user) loadCart();
+    if (state.user) { loadCart(); await loadAccount(); }
     chrome();
     route();
     document.body.dataset.ready = "true";
