@@ -1,0 +1,30 @@
+{% from "catalogue/buttons.html" import remove_button %}
+{% macro step_button(line, step, sign, words) %}
+<button type="button" data-do="change-quantity" data-{{ "inc" if step > 0 else "dec" }}="{{ line.pattern.id }}" data-id="{{ line.pattern.id }}" data-step="{{ step }}" data-most="{{ stock.most_per_order(line.pattern.id) }}" aria-label="{{ words }} {{ line.pattern.name }}">{{ sign }}</button>
+{% endmacro %}
+<h1>Your cart</h1>
+<p class="lede">Check your sheets, then go to checkout.</p>
+<div id="cart-body" data-part>
+{% if cart.lines %}
+  <div class="two">
+    <ul class="lines">
+      {% for line in cart.lines %}
+      {% set pattern = line.pattern %}
+      <li data-testid="cart-line-{{ pattern.id }}">
+        <span class="chip" style="background:{{ persona.picture(pattern) }}"></span>
+        <div><a class="line-name" href="#/product/{{ pattern.id }}">{{ pattern.name }}</a><p class="line-sub">{{ pattern.price | money }} a sheet{% if stock.level(pattern.id) != "plenty" %}, {{ stock.label(pattern.id) | lower }}{% endif %}</p></div>
+        <span class="qty">{{ step_button(line, -1, "−", "One fewer") }}<output data-testid="qty-{{ pattern.id }}">{{ line.quantity }}</output>{{ step_button(line, 1, "+", "One more") }}</span>
+        {{ remove_button(pattern.id, pattern.name, persona.cannot_remove) }}
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="summary">
+      <p class="sum"><span>{{ cart.sheets }} sheet(s)</span><b>{{ cart.subtotal | money }}</b></p>
+      <div class="row" style="margin-top:16px"><a class="btn quiet" href="#/inventory" data-testid="continue-shopping">Continue shopping</a>
+      <a class="btn grow" href="#/checkout/info" data-testid="checkout">Checkout</a></div>
+    </div>
+  </div>
+{% else %}
+  <div class="empty-state" data-testid="cart-empty"><p>Your cart is empty.</p><a class="btn" href="#/inventory">Browse patterns</a></div>
+{% endif %}
+</div>

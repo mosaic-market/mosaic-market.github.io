@@ -1,0 +1,21 @@
+{% macro remove_button(id, name, cannot_remove) %}
+<button class="btn remove small" type="button" data-do="remove-from-cart" data-id="{{ id }}" data-name="{{ name }}" data-refusal="{{ cannot_remove }}" data-testid="remove-{{ id }}">Remove</button>
+{% endmacro %}
+
+{% macro cart_button(pattern, cannot_remove) %}
+{% if pattern.in_cart %}
+{{ remove_button(pattern.id, pattern.name, cannot_remove) }}
+{% elif pattern.most == 0 %}
+<button class="btn small sold-out" type="button" disabled data-testid="sold-out-{{ pattern.id }}">Sold out</button>
+{% else %}
+<button class="btn quiet small" type="button"{% if pattern.can_add %} data-do="add-to-cart"{% endif %} data-sheets="{{ [{'id': pattern.id, 'quantity': 1, 'most': pattern.most}] | tojson | forceescape }}" data-testid="add-{{ pattern.id }}">Add to cart</button>
+{% endif %}
+{% endmacro %}
+
+{% macro heart(pattern) %}
+<button class="heart" type="button" data-do="{{ 'remove-wish' if pattern.saved else 'save-wish' }}" data-id="{{ pattern.id }}" data-testid="heart-{{ pattern.id }}" aria-pressed="{{ pattern.saved | tojson }}" aria-label="{{ pattern.name }} on the wish list">{{ "♥" if pattern.saved else "♡" }}</button>
+{% endmacro %}
+
+{% macro stock_label(pattern) %}
+<span class="stock" data-level="{{ pattern.stock_level }}" data-testid="stock-{{ pattern.id }}">{{ pattern.stock_label }}</span>
+{% endmacro %}

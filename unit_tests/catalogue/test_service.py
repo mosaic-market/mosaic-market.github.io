@@ -5,6 +5,8 @@ import pytest
 from shop.catalogue.service import CatalogueService
 from shop.errors import BadRequest
 from shop.stock.stock import Stock
+from shop.visit import visit_of
+from shop.wish_list.service import WishListService
 from unit_tests.patterns import make_pattern
 
 PATTERNS = (
@@ -18,7 +20,7 @@ PATTERNS = (
 @pytest.fixture
 def catalogue() -> CatalogueService:
     """A catalogue of the four patterns above."""
-    return CatalogueService(PATTERNS, Stock(PATTERNS))
+    return CatalogueService(PATTERNS, Stock(PATTERNS), WishListService(PATTERNS))
 
 
 @pytest.mark.parametrize("ticked, expected", [
@@ -36,7 +38,7 @@ def test_ticked_boxes_choose_the_patterns(catalogue, ticked, expected):
     """Boxes of one group widen the choice, and groups narrow it together."""
     found = catalogue.matching(ticked)
 
-    assert [pattern["id"] for pattern in found] == expected
+    assert [pattern.id for pattern in found] == expected
 
 
 def test_an_unknown_filter_is_refused(catalogue):
@@ -47,7 +49,7 @@ def test_an_unknown_filter_is_refused(catalogue):
 
 def test_a_pattern_shows_its_stock(catalogue):
     """A sold out pattern says so and allows no sheets."""
-    sold_out = catalogue.matching({"room": ["Hall"]})[0]
+    sold_out = catalogue.public(PATTERNS[1])
 
     assert sold_out["stock_label"] == "Sold out"
     assert sold_out["most_per_order"] == 0
@@ -55,8 +57,29 @@ def test_a_pattern_shows_its_stock(catalogue):
 
 def test_the_filter_panel_counts_patterns(catalogue):
     """The number beside a box is how many patterns it would show."""
-    rooms = catalogue.filter_panel()[0]["options"]
+    rooms = catalogue.filter_panel({})[0]["options"]
 
     counts = {option["label"]: option["count"] for option in rooms}
 
     assert counts == {"Kitchen": 2, "Bathroom": 0, "Floor": 2, "Hall": 1}
+
+
+def test_a_shopper_sees_what_is_in_the_cart_and_saved(catalogue):
+    """The buttons on a pattern depend on both."""
+    visit = visit_of("anna", {"cart": [[1, 2]]})
+
+    pattern = catalogue.by_id(1, visit)
+
+    assert (pattern.in_cart, pattern.saved) == (True, False)
+
+
+def test_an_unknown_pattern_is_not_found(catalogue):
+    """There is nothing to show for an id the shop does not have."""
+    assert catalogue.by_id(99, visit_of("anna", {})) is None
+
+
+def test_the_filter_panel_remembers_ticked_boxes(catalogue):
+    """A shopper who comes back finds the same boxes ticked."""
+    rooms = catalogue.filter_panel({"room": ["Hall"]})[0]["options"]
+
+    assert [option["label"] for option in rooms if option["ticked"]] == ["Hall"]

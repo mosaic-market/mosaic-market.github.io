@@ -1,0 +1,14 @@
+{% from "catalogue/buttons.html" import cart_button, heart, stock_label %}
+<p><a class="link" href="#/inventory" data-testid="back-to-products">&larr; Back to patterns</a></p>
+<div class="detail" data-testid="product-detail">
+  <div class="swatch" style="background:{{ pattern.art }}" role="img" aria-label="{{ pattern.name }} tile sample"></div>
+  <div>
+    <h1>{{ pattern.name }}</h1>
+    <p class="lede" style="margin:0">{{ pattern.description }}</p>
+    <span class="price">{{ pattern.price | money }} <span class="per">per sheet, VAT included</span></span>
+    <div id="buy" data-part>
+      <p class="row">{{ stock_label(pattern) }}{{ heart(pattern) }}</p>
+      {{ cart_button(pattern, cannot_remove) }}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,5 @@
+<ol class="steps" aria-label="Checkout steps">
+  {% for name in ["Your details", "Overview", "Done"] %}
+  <li{% if loop.index == step %} aria-current="step"{% elif loop.index < step %} class="done"{% endif %}>{{ loop.index }}. {{ name }}</li>
+  {% endfor %}
+</ol>

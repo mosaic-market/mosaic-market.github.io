@@ -1,0 +1,9 @@
+<h1>About Mosaic Market</h1>
+<p class="lede">A practice shop for testing. It has the features of a classic demo store: personas, sorting, a cart and a three-step checkout.</p>
+<div class="card" style="max-width:720px">
+  <h2>The personas</h2>
+  <dl class="info">
+    {% for persona in personas %}<dt>{{ persona.username }}</dt><dd>{{ persona.description }}</dd>{% endfor %}
+  </dl>
+  <p class="per">anna and bob are the test suite's customers; their shop behaves normally.</p>
+</div>

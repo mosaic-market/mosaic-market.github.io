@@ -24,20 +24,25 @@ from starlette.staticfiles import StaticFiles
 
 from shop.account.routes import AccountRoutes
 from shop.address.service import AddressService
+from shop.cart.routes import CartRoutes
 from shop.catalogue.patterns import PATTERNS
 from shop.catalogue.routes import CatalogueRoutes
 from shop.catalogue.service import CatalogueService
 from shop.errors import ShopError
 from shop.request_body import json_body
+from shop.sign_in.accounts import PERSONAS
+from shop.sign_in.routes import SignInRoutes
 from shop.stock.stock import Stock
-from shop.store import PERSONAS, Store
+from shop.store import Store
+from shop.visit import VisitReader
 from shop.wish_list.service import WishListService
 
+PERSONA_NAMES = [persona.username for persona in PERSONAS]
 STATIC = Path(__file__).parent / "static"
 LOG_PATH = Path(os.environ.get("DEMO_SHOP_LOG", Path(__file__).parent.parent / "logs" / "app.log"))
 store = Store(Stock(PATTERNS))
-catalogue = CatalogueService(PATTERNS, store.stock)
 wish_lists = WishListService(PATTERNS)
+catalogue = CatalogueService(PATTERNS, store.stock, wish_lists)
 addresses = AddressService()
 
 log = logging.getLogger("shop")
@@ -54,6 +59,7 @@ class RequestLog(BaseHTTPMiddleware):
     """One line per API request; the traceback too when a request crashes."""
 
     async def dispatch(self, request: Request, call_next):
+        """Answers the request and logs how it went."""
         start = time.perf_counter()
         line = f"{request.method} {request.url.path}"
         try:
@@ -69,41 +75,43 @@ class RequestLog(BaseHTTPMiddleware):
 
 
 def _token(request: Request) -> str | None:
+    """The sign-in token a request carries, or nothing."""
     header = request.headers.get("authorization", "")
     return header.removeprefix("Bearer ").strip() or None
 
 
 def _user(request: Request) -> str:
+    """Names the signed-in user. Refuses a visitor who is not signed in."""
     return store.user_for(_token(request))
 
 
 async def index(request: Request):
+    """The shop's page."""
     return FileResponse(STATIC / "index.html")
 
 
 async def health(request: Request):
+    """Says that the shop is up."""
     return JSONResponse({"status": "ok"})
 
 
-async def recommendations(request: Request):
-    picks = await run_in_threadpool(store.recommendations)
-    return JSONResponse([pattern.public() for pattern in picks])
-
-
 async def login(request: Request):
+    """Signs a user in and answers with their token."""
     body = await json_body(request)
     username = str(body.get("username", ""))
     token = await run_in_threadpool(store.login, username, str(body.get("password", "")))
     return JSONResponse({"token": token, "username": username,
-                         "persona": username if username in PERSONAS else None})
+                         "persona": username if username in PERSONA_NAMES else None})
 
 
 async def list_orders(request: Request):
+    """Lists the user's orders."""
     user = _user(request)
     return JSONResponse([o.public() for o in store.my_orders(user)])
 
 
 async def create_order(request: Request):
+    """Places an order."""
     user = _user(request)
     body = await json_body(request)
     ship_to = body.get("ship_to") if isinstance(body.get("ship_to"), dict) else None
@@ -113,27 +121,32 @@ async def create_order(request: Request):
 
 
 async def get_order(request: Request):
+    """Shows one order."""
     user = _user(request)
     return JSONResponse(store.get_order(user, request.path_params["order_id"]).public())
 
 
 async def pay(request: Request):
+    """Pays for an order."""
     user = _user(request)
     order = await run_in_threadpool(store.pay, user, request.path_params["order_id"])
     return JSONResponse(order.public())
 
 
 async def ship(request: Request):
+    """Sends an order."""
     user = _user(request)
     return JSONResponse(store.ship(user, request.path_params["order_id"]).public())
 
 
 async def cancel(request: Request):
+    """Cancels an order."""
     user = _user(request)
     return JSONResponse(store.cancel(user, request.path_params["order_id"]).public())
 
 
 async def charges(request: Request):
+    """Lists the payments of an order."""
     user = _user(request)
     return JSONResponse(store.charges_for(user, request.path_params["order_id"]))
 
@@ -147,17 +160,20 @@ async def reset(request: Request):
 
 
 async def shop_error(request: Request, exc: ShopError):
+    """Turns a refusal into an answer the page can show, and logs it."""
     log.warning("%s %s rejected: %s", request.method, request.url.path, exc)
     return JSONResponse({"error": str(exc)}, status_code=exc.status)
 
 
+visits = VisitReader(signed_in=_user)
 routes = [
     Route("/", index),
     Route("/api/health", health),
-    Mount("/shop/static/pictures", StaticFiles(directory=STATIC / "pictures")),
-    *CatalogueRoutes(catalogue).all(),
-    *AccountRoutes(store, catalogue, wish_lists, addresses, signed_in=_user).all(),
-    Route("/api/recommendations", recommendations),
+    Mount("/shop/static", StaticFiles(directory=STATIC)),
+    *SignInRoutes(PATTERNS).all(),
+    *CartRoutes(PATTERNS, store.stock, addresses, visits).all(),
+    *AccountRoutes(store, catalogue, wish_lists, addresses, visits).all(),
+    *CatalogueRoutes(catalogue, visits, store.recommendations).all(),
     Route("/api/auth/login", login, methods=["POST"]),
     Route("/api/orders", list_orders, methods=["GET"]),
     Route("/api/orders", create_order, methods=["POST"]),

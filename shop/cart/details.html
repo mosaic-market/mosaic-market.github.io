@@ -1,0 +1,10 @@
+{% include "cart/steps.html" %}
+<h1>Your details</h1>
+<p class="lede">Where should the sheets go?</p>
+<form class="card" id="info" data-form="delivery" novalidate style="max-width:560px">
+  <label for="first-name">First name</label><input type="text" id="first-name" name="first_name" data-testid="first-name" data-required="First name is required" value="{{ delivery.first_name or '' }}" autocomplete="given-name">
+  <label for="last-name">Last name</label><input type="text" id="last-name" name="last_name" data-testid="last-name" data-required="Last name is required" value="{{ delivery.last_name or '' }}" autocomplete="family-name"{% if not persona.can_type_last_name %} oninput="this.value = ''"{% endif %}>
+  <label for="postal-code">Postal code</label><input type="text" id="postal-code" name="postal_code" data-testid="postal-code" data-required="Postal code is required" value="{{ delivery.postal_code or '' }}" autocomplete="postal-code">
+  <div class="error-box" id="checkout-error" data-testid="checkout-error" role="alert" data-error hidden><span></span><button type="button" data-do="dismiss-error" aria-label="Dismiss">&times;</button></div>
+  <div class="row end" style="margin-top:18px"><a class="btn quiet" href="#/cart" data-testid="cancel-checkout">Back to cart</a><button class="btn" type="submit" data-testid="continue">Continue</button></div>
+</form>

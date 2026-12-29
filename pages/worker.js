@@ -1,52 +1,62 @@
-// Runs the shop's Python backend in the browser, off the page's own thread. The code is
-// the shop's own files as they are; Pyodide is Python compiled for browsers.
+// Runs the shop's own Python in the browser, off the page's own thread. Pyodide is Python
+// compiled for browsers.
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
+import { SHOP_FILES } from "./shop-files.js";
 
-const SHOP_FILES = [
-  "shop/app.py", "shop/errors.py", "shop/request_body.py", "shop/screens.py", "shop/store.py",
-  "shop/account/layout.html", "shop/account/overview.html", "shop/account/routes.py",
-  "shop/address/address.html", "shop/address/address.py", "shop/address/service.py",
-  "shop/catalogue/filters.html", "shop/catalogue/filters.py", "shop/catalogue/pattern.py",
-  "shop/catalogue/patterns.py", "shop/catalogue/routes.py", "shop/catalogue/service.py",
-  "shop/orders/order.html", "shop/orders/order.py", "shop/stock/stock.py",
-  "shop/wish_list/service.py", "shop/wish_list/wish_list.html",
-];
-const FOLDERS = [
-  "shop/account", "shop/address", "shop/catalogue", "shop/orders", "shop/static/pictures",
-  "shop/stock", "shop/wish_list",
-];
+const PACKAGES = ["starlette", "anyio", "idna", "jinja2"];
+const HOME = "/home/pyodide";
+const EMPTY_FOLDER = "shop/static"; // app.py serves this folder; the browser gets its files itself
 
-let backend;
-
+/** Fetches one file of the site as text. */
 async function download(address) {
-  const res = await fetch(new URL(address, import.meta.url));
-  if (!res.ok) throw new Error(`${address} answered ${res.status}`);
-  return res.text();
+  const response = await fetch(new URL(address, import.meta.url));
+  if (!response.ok) throw new Error(`${address} answered ${response.status}`);
+  return response.text();
 }
 
-async function start({ snapshot }) {
-  const [python, ...sources] = await Promise.all([
-    loadPyodide({ packages: ["starlette", "anyio", "idna", "jinja2"] }),
-    download("backend.py"), ...SHOP_FILES.map((name) => download(`../${name}`)),
-  ]);
-  FOLDERS.forEach((folder) => python.FS.mkdirTree(`/home/pyodide/${folder}`));
-  ["backend.py", ...SHOP_FILES].forEach((name, i) => python.FS.writeFile(`/home/pyodide/${name}`, sources[i]));
-  backend = python.pyimport("backend");
-  if (snapshot) backend.restore(snapshot);
+/** The shop's Python, ready to answer requests. */
+class PythonShop {
+  /** Starts Python with the shop's files and the visitor's saved data. */
+  async start({ snapshot }) {
+    const [python, backend, ...sources] = await Promise.all([
+      loadPyodide({ packages: PACKAGES }),
+      download("backend.py"),
+      ...SHOP_FILES.map((name) => download(`../${name}`)),
+    ]);
+    python.FS.mkdirTree(`${HOME}/${EMPTY_FOLDER}`);
+    this.write(python, "backend.py", backend);
+    SHOP_FILES.forEach((name, place) => this.write(python, name, sources[place]));
+    this.backend = python.pyimport("backend");
+    if (snapshot) this.backend.restore(snapshot);
+  }
+
+  /** Puts a file where Python finds it. */
+  write(python, name, text) {
+    const path = `${HOME}/${name}`;
+    python.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
+    python.FS.writeFile(path, text);
+  }
+
+  /** Answers one request of the page. */
+  async answer({ method, path, headers, body }) {
+    return JSON.parse(await this.backend.answer(method, path, JSON.stringify(headers), body));
+  }
 }
 
-async function answer({ method, path, headers, body }) {
-  return JSON.parse(await backend.answer(method, path, JSON.stringify(headers), body));
+const shop = new PythonShop();
+let lastJob = Promise.resolve();
+
+/** Does what a message asks and sends the result, or the error, back to the page. */
+async function handle({ id, start, request }) {
+  try {
+    const result = start ? await shop.start(start) : await shop.answer(request);
+    self.postMessage({ id, result: result ?? null });
+  } catch (error) {
+    self.postMessage({ id, error: String(error) });
+  }
 }
 
-let queue = Promise.resolve();
+/** Takes messages one after the other, in the order they came. */
 self.onmessage = ({ data }) => {
-  queue = queue.then(async () => {
-    try {
-      const result = data.start ? await start(data.start) : await answer(data.request);
-      self.postMessage({ id: data.id, result: result ?? null });
-    } catch (error) {
-      self.postMessage({ id: data.id, error: String(error) });
-    }
-  });
+  lastJob = lastJob.then(() => handle(data));
 };

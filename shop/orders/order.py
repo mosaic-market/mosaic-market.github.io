@@ -36,6 +36,16 @@ class Order:
             sheets[line["product_id"]] += line["qty"]
         return sheets
 
+    @property
+    def can_be_paid(self) -> bool:
+        """Whether the shopper may still pay for it."""
+        return self.status == "created"
+
+    @property
+    def can_be_cancelled(self) -> bool:
+        """Whether the shopper may still cancel it."""
+        return self.status in ("created", "paid")
+
     def move_to(self, status: str, now: datetime) -> None:
         """Changes the status and remembers when."""
         self.status = status

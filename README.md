@@ -6,7 +6,7 @@ UI) built on page objects. It is an application under test: a realistic shop wit
 whose reports, traces and logs carry everything needed to investigate a failure.
 
 - **Backend:** Starlette (the toolkit FastAPI is built on) on uvicorn, with in-memory data.
-- **Frontend:** one HTML page, no build step: sign-in, twelve patterns with pictures (sort, search,
+- **Frontend:** screens prepared in Python and shown by a little JavaScript, no build step: sign-in, twelve patterns with pictures (sort, search,
   filters by room, material, price and stock), product page,
   cart (quantities, undo), checkout (details, overview with discount, thank-you), my orders,
   my account (recent orders, order details, wish list, main address), a side menu. Cart, sign-in and
@@ -180,8 +180,10 @@ mosaic-market/
 │   ├── wish_list/      patterns saved for later
 │   ├── address/        the main address
 │   ├── account/        my account screens
-│   ├── static/pictures/ one picture per pattern
-│   └── static/index.html
+│   ├── cart/           the cart and the checkout
+│   ├── sign_in/        sign in, about, test accounts
+│   ├── personas/       what each persona sees differently
+│   └── static/         the page's frame, its styles and its JavaScript
 ├── index.html         the online shop's entry page (GitHub Pages)
 ├── pages/             runs shop/ inside the visitor's browser for that page
 ├── tests/

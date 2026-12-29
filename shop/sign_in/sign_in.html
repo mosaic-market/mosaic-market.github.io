@@ -1,0 +1,29 @@
+<section class="signin">
+  <div>
+    <h1>Glazed tiles, sold by the sheet.</h1>
+    <p class="lede">Twelve patterns, each mounted on a 30 cm sheet ready to set. Sign in to browse and order.</p>
+    <div class="wall" aria-hidden="true">
+      {% for art in wall %}<span style="--i:{{ loop.index0 }};background:{{ art }}"></span>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Sign in</h2>
+    <form id="login-form" data-form="sign-in" data-whole autocomplete="off" novalidate>
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" data-required="Username is required" autocapitalize="off" spellcheck="false">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" data-required="Password is required">
+      <div class="error-box" id="login-error" data-testid="login-error" role="alert" data-error hidden><span></span><button type="button" data-do="dismiss-error" aria-label="Dismiss">&times;</button></div>
+      <button class="btn wide" id="sign-in" type="submit" style="margin-top:16px">Sign in</button>
+    </form>
+    <div class="accounts">
+      <strong>Test accounts</strong> (select one to fill the form)
+      <dl>
+        {% for account in accounts %}
+        <dt><button type="button" data-do="fill-account" data-fill="{{ account.username }}" data-pw="{{ account.password }}">{{ account.username }}</button></dt><dd>{{ account.description }}</dd>
+        {% endfor %}
+      </dl>
+      <p style="margin:10px 0 0">Personas share the password <code>{{ persona_password }}</code>.</p>
+    </div>
+  </div>
+</section>
