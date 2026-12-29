@@ -20,6 +20,7 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `tests/framework/step_rules.py` | Checks the numbered steps before a run |
 | `tests/conftest.py` | Fixtures: starts the shop if needed, empties it per test, attaches screenshots |
 | `tests/api/`, `tests/ui/` | API tests and browser tests |
+| `unit_tests/` | Unit tests of the shop's modules: no server, no browser |
 | `run_suite.sh` | Runs the suite and writes `reports/`, `test-results/`, `logs/` |
 
 ## Run
@@ -28,8 +29,93 @@ carry everything needed to investigate a failing test. It depends on no other pr
 pip install -r requirements.txt && playwright install chromium
 uvicorn shop.app:app --port 8765      # optional: the tests start their own shop if none runs
 bash run_suite.sh                     # the whole suite, about three minutes, writes the reports
+pytest unit_tests -q                  # the unit tests, in seconds
 pytest tests/api -q                   # one area while you work
 ```
+
+## Language
+
+**Python, as much as possible:** the server, the rules, the HTML of new screens and every test.
+
+- Python prepares what a screen shows: prices, labels, sorting, filtering and the HTML itself.
+- JavaScript only does what a browser cannot do without it: send what the shopper did, and put
+  the answer on the page. It never holds a business rule.
+- The JavaScript already in `shop/static/index.html` stays until its screen is worked on. Moving
+  a screen to Python is a pull request of its own that changes no behaviour: use the
+  `refactor-code` skill.
+
+## Architecture
+
+One folder per feature, named after what a shopper knows. Each layer knows only the one below it:
+
+| Layer | Its one job | Example |
+|---|---|---|
+| Page | The HTML template of a screen | `shop/wish_list/page.html` |
+| Route | Turns a request into a service call and the answer into a response | `shop/wish_list/routes.py` |
+| Service | Carries out one shopper action from start to end | `shop/wish_list/service.py` |
+| Entity | Holds data and the rules that keep it correct | `shop/wish_list/wish_list.py` |
+| Store | Keeps and finds entities | `shop/wish_list/store.py` |
+
+A route or a page never holds a business rule. An entity never knows about HTTP, the page or
+storage. A feature uses another feature only through its service. Leave out a layer that would only
+pass a call on. A folder or file appears when a feature needs it, never in advance.
+
+The code from before these rules sits in `shop/app.py` and `shop/store.py`. A new feature gets a
+folder of its own; an old one moves to a folder when it is next worked on.
+
+## Rules for code
+
+These rules are strict for all new and changed shop code. When two of them pull apart, choose
+what a new team member would understand faster.
+
+- **SOLID, with classes:**
+  - *Single responsibility:* a class has one job that fits in one sentence without "and".
+  - *Open for extension:* a new kind of something (a delivery, a payment) is a new class, not
+    another branch in a growing `if`.
+  - *Liskov substitution:* a class can stand in for its interface with no surprises: it never
+    raises "not supported".
+  - *Interface segregation:* an interface (a `Protocol`) has only the methods its caller uses.
+  - *Dependency inversion:* a class receives the store, clock or payment it needs in its
+    constructor and never creates them. One file puts the shop together.
+- **Composition before inheritance.** Classes hold data together with its rules. A calculation
+  with nothing to remember is a plain function.
+- **DRY:** a rule, price or message lives in one place. Share code that means the same thing,
+  not code that only looks alike.
+- **YAGNI:** build what is asked now. No unused option, parameter, layer, setting or library. An
+  interface needs two real uses; a stand-in in a unit test counts as one.
+- **Short functions:** one job, at most 20 lines, three parameters and two levels of nesting.
+  Handle the wrong case first and return early. A file has at most 200 lines.
+- **Plain names:** `cancel_order`, not `proc_ord`. No abbreviations and no bare numbers: name them.
+- **Type hints** on every function's parameters and answer.
+- **Every function, method and class has a docstring in plain English.** One or two short sentences
+  a new team member understands: what it does, and what it refuses or raises. Never how, line by
+  line. The first rule under "Rules for the shop" applies to docstrings too.
+- **Errors are clear.** Raise a named error with a message a shopper can read. Never swallow one.
+- **No dead code:** no commented-out code, unused function or "for later".
+
+## Rules for unit tests
+
+- They are plain pytest functions in `unit_tests/`, apart from `tests/`, whose setup starts the
+  shop and a browser. One file per shop module with logic:
+  `shop/wish_list/service.py` has `unit_tests/wish_list/test_service.py`. A module and its tests
+  arrive in the same pull request.
+- One test checks one behaviour, in at most 10 lines: prepare, act, check.
+- The name is a plain sentence: `test_a_pattern_is_kept_only_once`.
+- No network, browser, files, real clock, randomness or waiting. Pass a simple stand-in through
+  the constructor. No test needs another test.
+- Cover the normal case, each refusal and the limits. Test what a caller sees, never private
+  parts, and never a line that has no logic.
+- "Failing tests stay failing" below applies here too.
+
+## Skills for repeated work
+
+| Job | Skill |
+|---|---|
+| Add a feature to the shop | `add-feature` |
+| Write unit tests for a module | `write-unit-tests` |
+| Tidy code or move a screen to Python | `refactor-code` |
+| Check a change before its pull request | `check-change` |
+| Add or run API and browser tests | `write-tests` |
 
 ## Rules for the shop
 
@@ -43,7 +129,9 @@ pytest tests/api -q                   # one area while you work
   say so in the pull request so the answer key can be updated outside the repository.
 - The accounts, the personas and `/api/test/reset` exist only for testing.
 
-## Rules for tests
+## Rules for API and browser tests
+
+These cover `tests/api/` and `tests/ui/`. New tests are added there only when the owner asks.
 
 - Page objects hold every selector. A test never writes a selector or a URL: it calls a page
   object, a component, an API client or the `Shopper` flow. A new screen is a new page object
@@ -79,5 +167,6 @@ this file.
 ## Working agreements
 
 - Commit as `Sviatoslav <sbaqa@users.noreply.github.com>`; never a personal email address.
+- Before a pull request, use the `check-change` skill.
 - One topic per pull request, with a plain-English description of what changed for a shopper
   or a tester.

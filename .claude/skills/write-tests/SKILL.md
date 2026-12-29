@@ -1,13 +1,15 @@
 ---
 name: write-tests
-description: Add, change, run or debug tests for Mosaic Market (Playwright API and browser tests on pytest). Use when a shop change needs a test, when a test fails unexpectedly, or when asked what is covered.
+description: Add, change, run or debug the Playwright API and browser tests of Mosaic Market (pytest). Use when the owner asks for such a test, when a test fails unexpectedly, or when asked what is covered.
 ---
 
 # Write and run tests
 
-The rules (page objects, test data in one place, plain-sentence names, good, bad and edge cases, never describing why a test fails) are in `CLAUDE.md`, "Rules for tests" and "Rules for the shop", and are not repeated here. This page has what the rules do not say: which test to choose, how to prove it works, and what failures mean.
+The rules (page objects, test data in one place, plain-sentence names, good, bad and edge cases, never describing why a test fails) are in `CLAUDE.md`, "Rules for API and browser tests" and "Rules for the shop", and are not repeated here. This page has what the rules do not say: which test to choose, how to prove it works, and what failures mean.
 
 ## Which kind of test
+
+A rule inside one module belongs in a unit test: use `write-unit-tests`.
 
 Take the first one that can catch the problem. It is the fastest.
 
