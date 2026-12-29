@@ -1,6 +1,7 @@
 # The shop starts and the whole suite runs to the end with its reports.
 # Some tests fail on a normal run and are reported, not hidden, so a red test does not fail
-# this job. A suite that crashes, collects no tests or writes no report does.
+# this job. A suite that crashes, collects no tests or writes no report does, and so does a
+# failing unit test.
 name: Suite
 
 on:
@@ -25,6 +26,7 @@ jobs:
       - run: |
           pip install -r requirements.txt
           playwright install --with-deps chromium
+      - run: pytest unit_tests -q
       - run: bash run_suite.sh -q
       - name: Check the suite ran and wrote its reports
         run: |

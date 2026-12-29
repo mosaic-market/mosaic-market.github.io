@@ -39,7 +39,14 @@ VERDIGRIS = Product(3, "Verdigris Fish Scale", 1620)
 MARBLE = Product(4, "Marble Arabesque", 2490)
 SAFFRON = Product(5, "Saffron Penny Round", 1190)
 OBSIDIAN = Product(6, "Obsidian Chevron", 1880)
-ALL_PRODUCTS = (LAPIS, TERRACOTTA, VERDIGRIS, MARBLE, SAFFRON, OBSIDIAN)
+SAGE = Product(7, "Sage Subway", 1040)
+IVORY = Product(8, "Ivory Zellige", 2150)
+MIDNIGHT = Product(9, "Midnight Star and Cross", 2760)
+BLUSH = Product(10, "Blush Picket", 1730)
+CONFETTI = Product(11, "Confetti Terrazzo", 1990)
+COBALT = Product(12, "Cobalt Encaustic", 2240)
+ALL_PRODUCTS = (LAPIS, TERRACOTTA, VERDIGRIS, MARBLE, SAFFRON, OBSIDIAN,
+                SAGE, IVORY, MIDNIGHT, BLUSH, CONFETTI, COBALT)
 
 DISCOUNTS = {"MOSAIC10": 0.10, "TILE25": 0.25}
 MAX_QTY = 20  # sheets of one pattern in an order

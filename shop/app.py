@@ -19,13 +19,20 @@ from starlette.middleware import Middleware
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
-from starlette.routing import Route
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
-from shop.store import PERSONAS, ShopError, Store
+from shop.catalogue.patterns import PATTERNS
+from shop.catalogue.routes import CatalogueRoutes
+from shop.catalogue.service import CatalogueService
+from shop.errors import ShopError
+from shop.stock.stock import Stock
+from shop.store import PERSONAS, Store
 
 STATIC = Path(__file__).parent / "static"
 LOG_PATH = Path(os.environ.get("DEMO_SHOP_LOG", Path(__file__).parent.parent / "logs" / "app.log"))
-store = Store()
+store = Store(Stock(PATTERNS))
+catalogue = CatalogueService(PATTERNS, store.stock)
 
 log = logging.getLogger("shop")
 if not log.handlers:
@@ -80,12 +87,9 @@ async def health(request: Request):
     return JSONResponse({"status": "ok"})
 
 
-async def products(request: Request):
-    return JSONResponse(store.products())
-
-
 async def recommendations(request: Request):
-    return JSONResponse(await run_in_threadpool(store.recommendations))
+    picks = await run_in_threadpool(store.recommendations)
+    return JSONResponse([pattern.public() for pattern in picks])
 
 
 async def login(request: Request):
@@ -150,7 +154,8 @@ async def shop_error(request: Request, exc: ShopError):
 routes = [
     Route("/", index),
     Route("/api/health", health),
-    Route("/api/products", products),
+    Mount("/shop/static/pictures", StaticFiles(directory=STATIC / "pictures")),
+    *CatalogueRoutes(catalogue).all(),
     Route("/api/recommendations", recommendations),
     Route("/api/auth/login", login, methods=["POST"]),
     Route("/api/orders", list_orders, methods=["GET"]),
