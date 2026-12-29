@@ -6,7 +6,8 @@ UI) built on page objects. It is an application under test: a realistic shop wit
 whose reports, traces and logs carry everything needed to investigate a failure.
 
 - **Backend:** Starlette (the toolkit FastAPI is built on) on uvicorn, with in-memory data.
-- **Frontend:** one HTML page, no build step: sign-in, patterns (sort, search), product page,
+- **Frontend:** one HTML page, no build step: sign-in, twelve patterns with pictures (sort, search,
+  filters by room, material, price and stock), product page,
   cart (quantities, undo), checkout (details, overview with discount, thank-you), my orders,
   a side menu (all patterns, my orders, about, reset app state, log out). Cart, sign-in and
   sort order survive a reload; dark mode, phone layout and keyboard navigation work.
@@ -19,7 +20,7 @@ whose reports, traces and logs carry everything needed to investigate a failure.
 ## Try it online
 
 <https://mosaic-market.github.io/> opens the shop with nothing to install. The page runs
-the same `shop/app.py` and `shop/store.py` inside your browser ([Pyodide](https://pyodide.org),
+the same `shop/` code inside your browser ([Pyodide](https://pyodide.org),
 Python for browsers), so every visitor has a shop of their own, kept in that browser. The first
 visit takes a few seconds. The request log and the test suite need the shop on your computer:
 see [Run it yourself](#run-it-yourself-step-by-step).
@@ -143,6 +144,7 @@ its own, and every UI test carries its screenshot. Some useful variations:
 pytest tests/ui/test_sign_in.py::test_login -q             # one test
 pytest tests/ui -k cancel --headed --slowmo 500             # watch the browser
 pytest tests/api -q                                         # API tests only
+pytest unit_tests -q                                        # unit tests of the shop, in a second
 ```
 
 ### Step 5: Start over
@@ -171,6 +173,10 @@ mosaic-market/
 ├── shop/
 │   ├── app.py          routes, request log
 │   ├── store.py        orders, payments, refunds
+│   ├── errors.py       the errors a shopper can cause
+│   ├── catalogue/      patterns and filters
+│   ├── stock/          sheets left of each pattern
+│   ├── static/pictures/ one picture per pattern
 │   └── static/index.html
 ├── index.html         the online shop's entry page (GitHub Pages)
 ├── pages/             runs shop/ inside the visitor's browser for that page
@@ -179,6 +185,7 @@ mosaic-market/
 │   ├── framework/      data, API clients, page objects, the Shopper flow
 │   ├── api/            auth, catalogue, orders
 │   └── ui/             sign-in, patterns, cart, checkout, orders, menu
+├── unit_tests/        short tests of the shop's modules, no server or browser
 ├── pytest.ini
 ├── requirements.txt
 ├── run_suite.sh       runs the suite, writes reports/
@@ -192,8 +199,14 @@ Every pull request runs two workflows:
 
 | Workflow | What it checks |
 |---|---|
-| `suite.yml` | The shop starts, the whole suite runs to the end and writes its reports. Some tests fail on a normal run, so a red test does not fail this job; a suite that crashes or writes no report does |
+| `suite.yml` | The shop starts, the whole suite runs to the end and writes its reports. Some tests fail on a normal run, so a red test does not fail this job; a suite that crashes or writes no report does, and so does a failing unit test |
 | `code-review.yml` | Claude reviews the change against `CLAUDE.md`. Needs the `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` repository secret, and skips quietly without one |
+
+## Stock
+
+A pattern shows how many sheets are left once there are six or fewer. An order takes its sheets
+from the stock, and cancelling it puts them back. A fresh shop has 3 sheets of Midnight Star and
+Cross, no Confetti Terrazzo, and 200 sheets of every other pattern.
 
 The accounts (`anna` / `anna-pass`, `bob` / `bob-pass`, the personas with `mosaic-pass`)
 and the `/api/test/reset` endpoint exist only for this demo.

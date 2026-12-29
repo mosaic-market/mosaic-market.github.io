@@ -1,8 +1,14 @@
 // Runs the shop's Python backend in the browser, off the page's own thread. The code is
-// shop/app.py and shop/store.py as they are; Pyodide is Python compiled for browsers.
+// the shop's own files as they are; Pyodide is Python compiled for browsers.
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
 
-const SHOP_FILES = { "shop/app.py": "../shop/app.py", "shop/store.py": "../shop/store.py", "backend.py": "backend.py" };
+const SHOP_FILES = [
+  "shop/app.py", "shop/errors.py", "shop/store.py",
+  "shop/catalogue/filters.html", "shop/catalogue/filters.py", "shop/catalogue/pattern.py",
+  "shop/catalogue/patterns.py", "shop/catalogue/routes.py", "shop/catalogue/service.py",
+  "shop/stock/stock.py",
+];
+const FOLDERS = ["shop/catalogue", "shop/stock", "shop/static/pictures"];
 
 let backend;
 
@@ -14,11 +20,11 @@ async function download(address) {
 
 async function start({ snapshot }) {
   const [python, ...sources] = await Promise.all([
-    loadPyodide({ packages: ["starlette", "anyio", "idna"] }),
-    ...Object.values(SHOP_FILES).map(download),
+    loadPyodide({ packages: ["starlette", "anyio", "idna", "jinja2"] }),
+    download("backend.py"), ...SHOP_FILES.map((name) => download(`../${name}`)),
   ]);
-  python.FS.mkdirTree("/home/pyodide/shop");
-  Object.keys(SHOP_FILES).forEach((name, i) => python.FS.writeFile(`/home/pyodide/${name}`, sources[i]));
+  FOLDERS.forEach((folder) => python.FS.mkdirTree(`/home/pyodide/${folder}`));
+  ["backend.py", ...SHOP_FILES].forEach((name, i) => python.FS.writeFile(`/home/pyodide/${name}`, sources[i]));
   backend = python.pyimport("backend");
   if (snapshot) backend.restore(snapshot);
 }

@@ -31,7 +31,8 @@ FIRST_ORDER_NUMBER = 1001
 def snapshot() -> str:
     """The shop's data as JSON."""
     return json.dumps({"orders": [asdict(o) for o in store.orders.values()],
-                       "tokens": store.tokens, "charges": store.charges})
+                       "tokens": store.tokens, "charges": store.charges,
+                       "stock": store.stock.levels()})
 
 
 def restore(saved: str) -> None:
@@ -40,10 +41,12 @@ def restore(saved: str) -> None:
         data = json.loads(saved)
         orders = {o["id"]: Order(**o) for o in data["orders"]}
         tokens, charges = dict(data["tokens"]), list(data["charges"])
-    except (ValueError, KeyError, TypeError) as error:
+        levels = {int(product_id): left for product_id, left in data.get("stock", {}).items()}
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"The saved shop could not be read, starting empty: {error}")
         return
     store.orders, store.tokens, store.charges = orders, tokens, charges
+    store.stock.restore(levels)
     store._ids = itertools.count(max(orders, default=FIRST_ORDER_NUMBER - 1) + 1)
 
 
