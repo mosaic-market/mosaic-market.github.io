@@ -22,6 +22,7 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `shop/screens.py` | Fills in the HTML templates |
 | `shop/static/index.html` | The frame around every screen: header, menu, toast |
 | `shop/static/js/` | Opens the screens and passes on what the shopper does, one class per job. No build step |
+| `docs/architecture.md` | Diagrams of how the parts use each other. Keep it true: a change to a module, class or screen it shows updates it in the same pull request |
 | `index.html`, `pages/` | The GitHub Pages entry: runs `shop/` as it is inside the visitor's browser. The suite does not use it |
 | `tests/framework/data.py` | Test data by meaning: accounts, products, delivery details, prices |
 | `tests/framework/api/` | `ApiSession` (transport) and one client per API area, never asserting |

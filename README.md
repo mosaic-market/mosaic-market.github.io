@@ -168,6 +168,9 @@ Restarting the shop empties its data. The shop and tests never write outside thi
 
 ## Layout
 
+**[How the shop is built](docs/architecture.md)** has the diagrams: a mind map, which part uses which,
+what inherits from what, and what happens after a click.
+
 ```
 mosaic-market/
 ├── shop/
@@ -191,6 +194,7 @@ mosaic-market/
 │   ├── framework/      data, API clients, page objects, the Shopper flow
 │   ├── api/            auth, catalogue, orders
 │   └── ui/             sign-in, patterns, cart, checkout, orders, menu
+├── docs/              how the shop is built, in diagrams
 ├── unit_tests/        short tests of the shop's modules, no server or browser
 ├── pytest.ini
 ├── requirements.txt

@@ -15,6 +15,7 @@ Read the whole diff against `master` once per question. Fix what you find, then 
 6. **Is every function, method and class documented** in plain English that a new team member understands?
 7. **Does each module with logic have unit tests,** each short, each seen to fail once?
 8. **Does the repository stay silent?** No comment, name, commit message or pull request text says why a test fails or that a behaviour is unintended.
+9. **Are the diagrams still true?** Update `docs/architecture.md` when a module, class, screen or a connection between them changed.
 
 Then run `pytest unit_tests -q` and the affected part of the suite. Compare failures with `master`; never skip or loosen a test.
 
