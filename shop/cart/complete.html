@@ -1,0 +1,7 @@
+{% include "cart/steps.html" %}
+<div class="done-card" data-testid="complete">
+  <div class="tick" aria-hidden="true">&#10003;</div>
+  <h1>Thanks for your order!</h1>
+  <p class="lede" style="margin:12px auto 24px">Order <b data-testid="order-number">{{ order_id }}</b> is paid. Your sheets leave the warehouse within two working days.</p>
+  <div class="row" style="justify-content:center"><a class="btn" href="#/inventory" data-testid="back-home">Back to patterns</a><a class="btn quiet" href="#/orders">See my orders</a></div>
+</div>

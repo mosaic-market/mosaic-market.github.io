@@ -1,6 +1,6 @@
 ---
 name: refactor-code
-description: Tidy Mosaic Market shop code or move a screen from JavaScript to Python without changing what it does. Use when code is long, repeated or hard to read, or when a screen is due to move.
+description: Tidy Mosaic Market shop code or move logic from JavaScript to Python without changing what it does. Use when code is long, repeated or hard to read, or when JavaScript holds a business rule.
 ---
 
 # Refactor or move code
@@ -8,7 +8,7 @@ description: Tidy Mosaic Market shop code or move a screen from JavaScript to Py
 The promise: a shopper and the test suite notice nothing. The rules to aim for are in `CLAUDE.md`, "Rules for code".
 
 1. **Record the start.** Run the suite for the area on `master` and keep the list of passed and failed tests with their messages.
-2. **Choose one problem:** a long function, a repeated rule, a class with two jobs, or one screen to move. One per pull request.
+2. **Choose one problem:** a long function, a repeated rule, a class with two jobs, or one rule to move. One per pull request.
 3. **Cover it.** If the module has no unit tests, write them first with `write-unit-tests`. When moving JavaScript to Python, write them with the new module.
 4. **Change in small steps,** running the unit tests after each:
 

@@ -18,6 +18,11 @@ class Pattern:
     material: str
     opening_stock: int  # sheets on the shelf when the shop opens
 
+    @property
+    def art(self) -> str:
+        """The picture as a CSS background."""
+        return f"url(shop/static/pictures/{self.picture}) center / cover"
+
     def public(self) -> dict:
         """What the page and the API show of this pattern."""
         return {
@@ -25,7 +30,7 @@ class Pattern:
             "name": self.name,
             "price": self.price,
             "desc": self.description,
-            "art": f"url(shop/static/pictures/{self.picture}) center / cover",
+            "art": self.art,
             "rooms": list(self.rooms),
             "material": self.material,
         }

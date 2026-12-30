@@ -1,0 +1,18 @@
+<h1>My orders</h1>
+<p class="lede">Pay for an order, or cancel it before it ships.</p>
+<div id="orders" data-part>
+  {% for order in orders %}
+  <div class="order" data-testid="order-{{ order.id }}">
+    <div class="order-head"><b>Order {{ order.id }}</b><span class="status" data-s="{{ order.status }}" data-testid="status-{{ order.id }}">{{ order.status }}</span></div>
+    <a class="link" href="#/orders/{{ order.id }}" data-testid="details-{{ order.id }}">Details</a>
+    <div class="order-items">{% for line in order.items %}{{ line.qty }} &times; {{ line.name }}{{ ", " if not loop.last }}{% endfor %} &middot; {{ order.total | money }}{% if order.discount_code %} with {{ order.discount_code }}{% endif %}</div>
+    <div class="order-actions">
+      {% if order.can_be_paid %}<button class="btn small" type="button" data-do="pay-order" data-id="{{ order.id }}" data-testid="pay-{{ order.id }}">Pay {{ order.total | money }}</button>{% endif %}
+      {% if order.can_be_cancelled %}<button class="btn remove small" type="button" data-do="cancel-order" data-id="{{ order.id }}" data-testid="cancel-{{ order.id }}">Cancel order</button>{% endif %}
+      {% if order.refunded %}<span class="refund">Refunded {{ order.refunded | money }}</span>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty-state" data-testid="orders-empty"><p>No orders yet.</p><a class="btn" href="#/inventory">Browse patterns</a></div>
+  {% endfor %}
+</div>

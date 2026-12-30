@@ -1,0 +1,3 @@
+{% for pattern in picks %}
+<a class="pick" href="#/product/{{ pattern.id }}"><span class="chip" style="background:{{ pattern.art }}"></span><span><b>{{ pattern.name }}</b><br><span class="per">{{ pattern.price | money }} a sheet</span></span></a>
+{% endfor %}

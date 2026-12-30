@@ -7,52 +7,33 @@ import random
 import secrets
 import threading
 import time
-from collections import Counter
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
+from shop.address.address import checked_address
 from shop.catalogue.pattern import Pattern
 from shop.catalogue.patterns import PATTERNS
+from shop.discounts import is_known_code, price_with_code
 from shop.errors import BadRequest, Conflict, Forbidden, NotFound, Unauthorized
+from shop.orders.order import Order
+from shop.sign_in.accounts import CUSTOMERS, PERSONAS
 from shop.stock.stock import MOST_PER_ORDER, Stock
 
 # Test accounts for this demo only. anna and bob are the suite's users. The personas share
 # one password and each brings a quirk, like the users of a classic practice shop:
 # locked (cannot sign in), problem (broken UI), slow (slow sign-in), error (actions fail),
 # visual (layout glitches). The quirks only appear when you sign in as that persona.
-PERSONA_PASSWORD = "mosaic-pass"
-PERSONAS = ["standard", "locked", "problem", "slow", "error", "visual"]
-USERS = {"anna": "anna-pass", "bob": "bob-pass", **{p: PERSONA_PASSWORD for p in PERSONAS}}
+USERS = {account.username: account.password for account in CUSTOMERS + PERSONAS}
 
 _BY_ID = {pattern.id: pattern for pattern in PATTERNS}
-DELIVERY_FIELDS = ("first_name", "last_name", "postal_code")
-LONGEST_DELIVERY_FIELD = 60  # characters
 
-DISCOUNTS = {"MOSAIC10": 0.10, "TILE25": 0.25}
 # Share of the paid amount refunded on cancel, per discount code.
 REFUND_RULES = {"mosaic10": 1.0, "tile25": 1.0}
 
 
-@dataclass
-class Order:
-    id: int
-    owner: str
-    items: list[dict]
-    subtotal: int
-    discount_code: str | None
-    total: int
-    status: str = "created"  # created -> paid -> shipped, or cancelled
-    refunded: int = 0
-    ship_to: dict | None = None  # first name, last name, postal code from checkout
-
-    def public(self) -> dict:
-        return asdict(self)
-
-    def sheets(self) -> Counter[int]:
-        """How many sheets of each pattern the order has."""
-        sheets = Counter()
-        for line in self.items:
-            sheets[line["product_id"]] += line["qty"]
-        return sheets
+def _now() -> datetime:
+    """The time right now, the same all over the world."""
+    return datetime.now(timezone.utc)
 
 
 def _order_line(item: dict) -> dict:
@@ -69,26 +50,15 @@ def _order_line(item: dict) -> dict:
 def _known_code(typed: str | None) -> str | None:
     """The discount code without spaces around it, or nothing. Refuses an unknown code."""
     code = typed.strip() if typed else None
-    if code and code.upper() not in DISCOUNTS:
+    if code and not is_known_code(code):
         raise BadRequest(f"unknown discount code {typed}")
     return code
 
 
-def _total(subtotal: int, code: str | None) -> int:
-    """The price to pay, with the discount of a known code taken off."""
-    return round(subtotal * (1 - DISCOUNTS[code.upper()])) if code else subtotal
-
-
-def _delivery(ship_to: dict) -> dict:
-    """The delivery details, trimmed. Refuses when one is missing."""
-    for field_name in DELIVERY_FIELDS:
-        if not str(ship_to.get(field_name, "")).strip():
-            raise BadRequest(f"{field_name.replace('_', ' ').capitalize()} is required")
-    return {name: str(ship_to[name]).strip()[:LONGEST_DELIVERY_FIELD] for name in DELIVERY_FIELDS}
-
-
 @dataclass
 class Store:
+    """Keeps the sign-ins, orders and payments."""
+
     stock: Stock
     orders: dict[int, Order] = field(default_factory=dict)
     tokens: dict[str, str] = field(default_factory=dict)
@@ -98,6 +68,7 @@ class Store:
 
     # --- accounts -----------------------------------------------------------------------
     def login(self, username: str, password: str) -> str:
+        """Checks the password and answers with a new sign-in token."""
         if USERS.get(username) != password:
             raise Unauthorized("Username and password do not match any user in this shop")
         if username == "locked":
@@ -109,12 +80,14 @@ class Store:
         return token
 
     def user_for(self, token: str | None) -> str:
+        """Names the user a token belongs to. Refuses an unknown token."""
         if not token or token not in self.tokens:
             raise Unauthorized("log in first")
         return self.tokens[token]
 
     # --- catalogue ----------------------------------------------------------------------
     def recommendations(self) -> list[Pattern]:
+        """Picks three patterns for the shopper."""
         # Stands in for the recommendations service, which answers in its own time.
         time.sleep(random.uniform(0.0, 1.2))
         return random.sample(PATTERNS, 3)
@@ -128,54 +101,61 @@ class Store:
         lines = [_order_line(item) for item in items]
         subtotal = sum(line["price"] * line["qty"] for line in lines)
         code = _known_code(discount_code)
-        total = _total(subtotal, code)
-        ship_to = _delivery(ship_to) if ship_to is not None else None
+        total = price_with_code(subtotal, code)
+        ship_to = checked_address(ship_to) if ship_to is not None else None
         order = Order(id=next(self._ids), owner=user, items=lines, subtotal=subtotal,
                       discount_code=code, total=total, ship_to=ship_to)
         self.stock.take(order.sheets())
+        order.move_to("created", _now())
         self.orders[order.id] = order
         return order
 
-    def _owned(self, user: str, order_id: int) -> Order:
+    def owned_order(self, user: str, order_id: int) -> Order:
+        """Finds an order of this shopper. Refuses any other order."""
         order = self.orders.get(order_id)
         if order is None or order.owner != user:
             raise NotFound(f"order {order_id} not found")
         return order
 
     def get_order(self, user: str, order_id: int) -> Order:
+        """Finds one of the user's orders."""
         order = self.orders[order_id]
         if order.owner != user:
             raise NotFound(f"order {order_id} not found")
         return order
 
     def my_orders(self, user: str) -> list[Order]:
+        """Lists the user's orders for My orders."""
         return [o for o in self.orders.values() if o.owner == user and o.status != "cancelled"]
 
     def pay(self, user: str, order_id: int) -> Order:
-        order = self._owned(user, order_id)
+        """Charges a new order. Refuses an order with any other status."""
+        order = self.owned_order(user, order_id)
         with self._lock:
             if order.status != "created":
                 raise Conflict(f"order {order_id} is {order.status}")
             time.sleep(0.05)  # the payment provider call
             self.charges.append({"order_id": order.id, "amount": order.total})
-            order.status = "paid"
+            order.move_to("paid", _now())
         return order
 
     def ship(self, user: str, order_id: int) -> Order:
-        order = self._owned(user, order_id)
+        """Sends a paid order. Refuses an order with any other status."""
+        order = self.owned_order(user, order_id)
         if order.status != "paid":
             raise Conflict(f"only paid orders ship; order {order_id} is {order.status}")
-        order.status = "shipped"
+        order.move_to("shipped", _now())
         return order
 
     def cancel(self, user: str, order_id: int) -> Order:
-        order = self._owned(user, order_id)
+        """Cancels an order and puts its sheets back. Refuses a sent or cancelled one."""
+        order = self.owned_order(user, order_id)
         if order.status == "cancelled":
             raise Conflict(f"order {order_id} is already cancelled")
         was = order.status
         if was == "shipped":
             raise Conflict("shipped orders cannot be cancelled")
-        order.status = "cancelled"
+        order.move_to("cancelled", _now())
         self.stock.give_back(order.sheets())
         if was == "paid":
             share = REFUND_RULES[order.discount_code.lower()] if order.discount_code else 1.0
@@ -183,10 +163,12 @@ class Store:
         return order
 
     def charges_for(self, user: str, order_id: int) -> list[dict]:
-        self._owned(user, order_id)
+        """Lists the payments of an order."""
+        self.owned_order(user, order_id)
         return [c for c in self.charges if c["order_id"] == order_id]
 
     def reset(self) -> None:
+        """Empties the shop and refills the stock."""
         self.orders.clear()
         self.charges.clear()
         self.stock.refill()

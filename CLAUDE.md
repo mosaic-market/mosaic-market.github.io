@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Mosaic Market is a small tile shop (Starlette backend, one HTML page) and its Playwright test
+Mosaic Market is a small tile shop (Starlette backend, screens prepared in Python) and its Playwright test
 suite. It is an application under test: a realistic shop whose reports, traces and request log
 carry everything needed to investigate a failing test. It depends on no other project.
 
@@ -12,7 +12,17 @@ carry everything needed to investigate a failing test. It depends on no other pr
 | `shop/store.py` | Orders, payments, refunds: in-memory data |
 | `shop/catalogue/` | Patterns, filters and their addresses |
 | `shop/stock/` | The sheets left of each pattern |
-| `shop/static/index.html` | The whole front end, no build step |
+| `shop/orders/` | One order: its status, times and details screen |
+| `shop/wish_list/`, `shop/address/` | What a shopper saves: patterns for later and the main address |
+| `shop/account/` | My account: its screens and addresses |
+| `shop/cart/` | The cart and the checkout screens |
+| `shop/sign_in/` | The sign-in and about screens, and the test accounts |
+| `shop/personas/` | What each test persona sees differently |
+| `shop/visit.py` | What a screen may know: the user, and what their browser remembers |
+| `shop/screens.py` | Fills in the HTML templates |
+| `shop/static/index.html` | The frame around every screen: header, menu, toast |
+| `shop/static/js/` | Opens the screens and passes on what the shopper does, one class per job. No build step |
+| `docs/architecture.md` | Diagrams of how the parts use each other. Keep it true: a change to a module, class or screen it shows updates it in the same pull request |
 | `index.html`, `pages/` | The GitHub Pages entry: runs `shop/` as it is inside the visitor's browser. The suite does not use it |
 | `tests/framework/data.py` | Test data by meaning: accounts, products, delivery details, prices |
 | `tests/framework/api/` | `ApiSession` (transport) and one client per API area, never asserting |
@@ -42,9 +52,9 @@ pytest tests/api -q                   # one area while you work
 - Python prepares what a screen shows: prices, labels, sorting, filtering and the HTML itself.
 - JavaScript only does what a browser cannot do without it: send what the shopper did, and put
   the answer on the page. It never holds a business rule.
-- The JavaScript already in `shop/static/index.html` stays until its screen is worked on. Moving
-  a screen to Python is a pull request of its own that changes no behaviour: use the
-  `refactor-code` skill.
+- A button names its action in `data-do`, a form in `data-form`, and the changing part of a screen
+  is marked `data-part`. `shop/static/js/main.js` connects the names to the actions.
+- JavaScript follows the same "Rules for code": small classes, short functions, a comment on each.
 
 ## Architecture
 
@@ -115,7 +125,7 @@ what a new team member would understand faster.
 |---|---|
 | Add a feature to the shop | `add-feature` |
 | Write unit tests for a module | `write-unit-tests` |
-| Tidy code or move a screen to Python | `refactor-code` |
+| Tidy code or move logic to Python | `refactor-code` |
 | Check a change before its pull request | `check-change` |
 | Add or run API and browser tests | `write-tests` |
 

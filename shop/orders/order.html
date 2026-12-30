@@ -1,0 +1,29 @@
+{% extends "account/layout.html" %}
+{% set current = "My orders" %}
+{% block body %}
+<h1>Order {{ order.id }}</h1>
+<section class="panel">
+  <h2>Where it is now</h2>
+  <ol class="timeline" data-testid="timeline">
+    {% for step in order.timeline() %}
+    <li{% if step.done %} class="done"{% endif %}><b>{{ step.name }}</b><span class="per">{{ step.time }}</span></li>
+    {% endfor %}
+  </ol>
+</section>
+<section class="panel">
+  <h2>Items</h2>
+  {% for line in order.items %}
+  <div class="account-row" data-testid="order-line-{{ line.product_id }}">
+    <span><b>{{ line.name }}</b><br><span class="per">{{ line.qty }} &times; {{ line.price | money }}</span></span>
+    <span class="price">{{ (line.qty * line.price) | money }}</span>
+  </div>
+  {% endfor %}
+  {% if order.discount_code %}
+  <p class="sum"><span>Discount {{ order.discount_code }}</span><span class="save">&minus;{{ (order.subtotal - order.total) | money }}</span></p>
+  {% endif %}
+  <p class="sum total"><span>Total</span><span data-testid="order-total">{{ order.total | money }}</span></p>
+  {% if order.refunded %}<p class="sum"><span>Refunded</span><span data-testid="order-refund">{{ order.refunded | money }}</span></p>{% endif %}
+  {% if order.ship_to %}<p class="per">To {{ order.ship_to.first_name }} {{ order.ship_to.last_name }}, {{ order.ship_to.postal_code }}</p>{% endif %}
+</section>
+<button class="btn" type="button" data-do="fill-cart" data-sheets="{{ sheets | tojson | forceescape }}" data-testid="order-again">Order again</button>
+{% endblock %}

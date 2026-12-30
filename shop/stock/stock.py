@@ -39,10 +39,15 @@ class Stock:
 
     def label(self, product_id: int) -> str:
         """What the shopper reads about the stock of a pattern."""
+        labels = {"none": "Sold out", "few": f"Only {self.left(product_id)} left", "plenty": "In stock"}
+        return labels[self.level(product_id)]
+
+    def level(self, product_id: int) -> str:
+        """Whether there are plenty of sheets, few, or none."""
         left = self.left(product_id)
         if left == 0:
-            return "Sold out"
-        return f"Only {left} left" if left <= FEW_LEFT else "In stock"
+            return "none"
+        return "few" if left <= FEW_LEFT else "plenty"
 
     def take(self, sheets: dict[int, int]) -> None:
         """Takes sheets for an order: all of them, or none when one pattern has too few."""
@@ -64,7 +69,8 @@ class Stock:
 
     def restore(self, levels: dict[int, int]) -> None:
         """Goes back to saved levels. A pattern that was not saved keeps its opening stock."""
-        self._left |= {product_id: left for product_id, left in levels.items() if product_id in self._left}
+        self._left |= {product_id: left for product_id, left in levels.items()
+                       if product_id in self._left}
 
     def _refuse_too_many(self, product_id: int, wanted: int) -> None:
         """Refuses an order for more sheets than are left."""

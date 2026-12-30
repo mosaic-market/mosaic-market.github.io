@@ -1,0 +1,27 @@
+{% include "cart/steps.html" %}
+<h1>Overview</h1>
+<p class="lede">Check everything, then place your order.</p>
+<div class="two">
+  <ul class="lines">
+    {% for line in cart.lines %}
+    <li data-testid="cart-line-{{ line.pattern.id }}">
+      <span class="chip" style="background:{{ persona.picture(line.pattern) }}"></span>
+      <div><a class="line-name" href="#/product/{{ line.pattern.id }}">{{ line.pattern.name }}</a><p class="line-sub">{{ line.pattern.price | money }} a sheet</p></div>
+      <span class="per">{{ line.quantity }} &times;</span><b>{{ line.total | money }}</b>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="summary">
+    <dl class="info"><dt>Payment</dt><dd>Mosaic test card ending 4242</dd>
+      <dt>Deliver to</dt><dd>{{ delivery.first_name }} {{ delivery.last_name }}, {{ delivery.postal_code }}</dd></dl>
+    <div class="discount-row"><div><label for="discount">Discount code</label><input type="text" id="discount" data-testid="discount" placeholder="MOSAIC10" value="{{ cart.code }}"></div>
+      <button class="btn quiet" type="button" id="apply" data-do="apply-discount" data-testid="apply-discount">Apply</button></div>
+    <p class="field-error" id="code-error" hidden></p>
+    <div id="totals" data-part>
+      <p class="sum"><span>Item total</span><span data-testid="item-total">{{ cart.subtotal | money }}</span></p>
+      {% if cart.saving %}<p class="sum"><span>Discount {{ cart.code }}</span><span class="save">&minus;{{ cart.saving | money }}</span></p>{% endif %}
+      <p class="sum total"><span>Total <span class="per">VAT included</span></span><span data-testid="total">{{ cart.total | money }}</span></p>
+    </div>
+    <div class="row" style="margin-top:16px"><a class="btn quiet" href="#/cart" data-testid="cancel-overview">Cancel</a><button class="btn grow" type="button" id="finish" data-do="place-order" data-refusal="{{ persona.cannot_order }}" data-testid="finish">Place order</button></div>
+  </div>
+</div>

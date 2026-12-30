@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mosaic Market</title>
 <!-- The GitHub Pages entry. It starts the shop's own Python backend inside the browser
-     (pages/worker.js), then opens the shop's own page (shop/static/index.html).
+     (pages/start.js), then opens the shop's own page (shop/static/index.html).
      Run on a computer or in CI, the shop uses neither this file nor pages/. -->
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center;
@@ -20,64 +20,6 @@
   <p id="status" role="status">Opening the shop. The first visit takes a few seconds.</p>
   <noscript><p>The shop needs JavaScript.</p></noscript>
 </main>
-<script type="module">
-  const SAVED_SHOP = "mm-pages-shop";
-  const worker = new Worker("pages/worker.js", { type: "module" });
-  const waiting = new Map();
-  let lastId = 0;
-
-  worker.onerror = (event) => {
-    for (const { reject } of waiting.values()) reject(new Error(event.message || "the shop did not start"));
-    waiting.clear();
-  };
-  worker.onmessage = ({ data }) => {
-    const { resolve, reject } = waiting.get(data.id);
-    waiting.delete(data.id);
-    if (data.error) reject(new Error(data.error)); else resolve(data.result);
-  };
-
-  function ask(message) {
-    return new Promise((resolve, reject) => {
-      const id = ++lastId;
-      waiting.set(id, { resolve, reject });
-      worker.postMessage({ id, ...message });
-    });
-  }
-
-  function savedShop() {
-    try { return localStorage.getItem(SAVED_SHOP); } catch { return null; }
-  }
-
-  function saveShop(snapshot) {
-    try { localStorage.setItem(SAVED_SHOP, snapshot); } catch { /* private window: the shop lasts until a reload */ }
-  }
-
-  async function answerFromTheWorker(path, { method = "GET", headers = {}, body = "" } = {}) {
-    const answer = await ask({ request: { method, path, headers, body } });
-    saveShop(answer.snapshot);
-    return new Response(answer.body, { status: answer.status, headers: answer.headers });
-  }
-
-  try {
-    const [page] = await Promise.all([
-      fetch("shop/static/index.html").then((res) => {
-        if (!res.ok) throw new Error(`the shop page answered ${res.status}`);
-        return res.text();
-      }),
-      ask({ start: { snapshot: savedShop() } }),
-    ]);
-    const fetchFromTheNetwork = window.fetch.bind(window);
-    window.fetch = (path, options) => typeof path === "string" && path.startsWith("/api/")
-      ? answerFromTheWorker(path, options)
-      : fetchFromTheNetwork(path, options);
-    document.open();
-    document.write(page);
-    document.close();
-  } catch (error) {
-    console.error(error);
-    document.getElementById("status").textContent =
-      "The shop could not be opened. Check your connection and reload the page.";
-  }
-</script>
+<script type="module" src="pages/start.js"></script>
 </body>
 </html>

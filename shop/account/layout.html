@@ -1,0 +1,12 @@
+{% macro menu_link(address, name, current) %}
+<a href="#/{{ address }}"{% if name == current %} aria-current="page"{% endif %}>{{ name }}</a>
+{% endmacro %}
+<div class="account">
+  <nav class="account-menu" aria-label="My account">
+    {{ menu_link("account", "Overview", current) }}
+    {{ menu_link("orders", "My orders", current) }}
+    {{ menu_link("wish-list", "Wish list", current) }}
+    {{ menu_link("address", "Main address", current) }}
+  </nav>
+  <div class="account-body">{% block body %}{% endblock %}</div>
+</div>

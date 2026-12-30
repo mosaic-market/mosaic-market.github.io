@@ -6,10 +6,10 @@ UI) built on page objects. It is an application under test: a realistic shop wit
 whose reports, traces and logs carry everything needed to investigate a failure.
 
 - **Backend:** Starlette (the toolkit FastAPI is built on) on uvicorn, with in-memory data.
-- **Frontend:** one HTML page, no build step: sign-in, twelve patterns with pictures (sort, search,
+- **Frontend:** screens prepared in Python and shown by a little JavaScript, no build step: sign-in, twelve patterns with pictures (sort, search,
   filters by room, material, price and stock), product page,
   cart (quantities, undo), checkout (details, overview with discount, thank-you), my orders,
-  a side menu (all patterns, my orders, about, reset app state, log out). Cart, sign-in and
+  my account (recent orders, order details, wish list, main address), a side menu. Cart, sign-in and
   sort order survive a reload; dark mode, phone layout and keyboard navigation work.
 - **Tests:** everything on Playwright: API tests on its request context, UI tests with
   pytest-playwright, an Allure report with a screenshot per UI test, a Playwright trace per
@@ -168,6 +168,9 @@ Restarting the shop empties its data. The shop and tests never write outside thi
 
 ## Layout
 
+**[How the shop is built](docs/architecture.md)** has the diagrams: a mind map, which part uses which,
+what inherits from what, and what happens after a click.
+
 ```
 mosaic-market/
 ├── shop/
@@ -176,8 +179,14 @@ mosaic-market/
 │   ├── errors.py       the errors a shopper can cause
 │   ├── catalogue/      patterns and filters
 │   ├── stock/          sheets left of each pattern
-│   ├── static/pictures/ one picture per pattern
-│   └── static/index.html
+│   ├── orders/         one order and its details screen
+│   ├── wish_list/      patterns saved for later
+│   ├── address/        the main address
+│   ├── account/        my account screens
+│   ├── cart/           the cart and the checkout
+│   ├── sign_in/        sign in, about, test accounts
+│   ├── personas/       what each persona sees differently
+│   └── static/         the page's frame, its styles and its JavaScript
 ├── index.html         the online shop's entry page (GitHub Pages)
 ├── pages/             runs shop/ inside the visitor's browser for that page
 ├── tests/
@@ -185,6 +194,7 @@ mosaic-market/
 │   ├── framework/      data, API clients, page objects, the Shopper flow
 │   ├── api/            auth, catalogue, orders
 │   └── ui/             sign-in, patterns, cart, checkout, orders, menu
+├── docs/              how the shop is built, in diagrams
 ├── unit_tests/        short tests of the shop's modules, no server or browser
 ├── pytest.ini
 ├── requirements.txt
