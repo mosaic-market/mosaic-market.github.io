@@ -60,7 +60,7 @@ framework in `tests/framework/`, each part with one job:
 
 Adding a screen means a new page object and fixture, not edits to existing tests. A run
 (`pytest`) covers auth, catalogue and orders over the API and every screen in the browser:
-95 tests.
+107 tests.
 
 ## Run it yourself, step by step
 
@@ -118,7 +118,7 @@ bash run_suite.sh
 
 The tests use the shop from step 2 if it is running, and start their own on port 8765 if
 it is not. They empty the shop before each test, so the orders you made in the browser
-disappear. A run is 95 tests and takes about three minutes.
+disappear. A run is 107 tests and takes about three minutes.
 
 `run_suite.sh` writes:
 

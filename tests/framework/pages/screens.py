@@ -381,6 +381,7 @@ class OrdersPage(Screen):
     def __init__(self, page: Page):
         super().__init__(page)
         self.empty = page.get_by_test_id("orders-empty")
+        self.all_orders = page.get_by_test_id(re.compile(r"^order-\d+$"))
 
     def order(self, order_id: int) -> Locator:
         """One order in the list."""
@@ -390,12 +391,20 @@ class OrdersPage(Screen):
         """An order's status."""
         return self.page.get_by_test_id(f"status-{order_id}")
 
+    def pay_button(self, order_id: int) -> Locator:
+        """The Pay button of an order."""
+        return self.page.get_by_test_id(f"pay-{order_id}")
+
+    def cancel_button(self, order_id: int) -> Locator:
+        """The Cancel order button of an order."""
+        return self.page.get_by_test_id(f"cancel-{order_id}")
+
     @action("Pay order {order_id}")
     def pay(self, order_id: int) -> None:
         """Pays an order."""
-        self.page.get_by_test_id(f"pay-{order_id}").click()
+        self.pay_button(order_id).click()
 
     @action("Cancel order {order_id}")
     def cancel(self, order_id: int) -> None:
         """Cancels an order."""
-        self.page.get_by_test_id(f"cancel-{order_id}").click()
+        self.cancel_button(order_id).click()

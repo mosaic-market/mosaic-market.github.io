@@ -25,6 +25,12 @@ class Shopper:
         inventory.header.expect_signed_in_as(user)
         return inventory
 
+    @action("Log out from the menu")
+    def log_out(self) -> None:
+        """Logs out and lands on the sign-in screen."""
+        InventoryPage(self.page).menu.open().go("logout")
+        LoginPage(self.page).expect_shown()
+
     @action("Fill the cart with {products}")
     def fill_cart(self, *products: Product) -> InventoryPage:
         """Adds one sheet of each pattern."""
